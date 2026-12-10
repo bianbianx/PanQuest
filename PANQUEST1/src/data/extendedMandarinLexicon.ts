@@ -1,0 +1,166 @@
+import type { EverydayVocabEntry } from './everydayMandarinLexicon.ts';
+
+/**
+ * Compact tuple format:
+ * [enKeywords[], hanzi, pinyin, eng, pos, exZh, exPy, exEn]
+ */
+type CompactTuple = [string[], string, string, string, string, string, string, string];
+
+const COMPACT_VOCAB_DATA: CompactTuple[] = [
+  // --- More Vehicles & Travel ---
+  [['truck', 'lorry', '卡車', '貨車'], '卡車 / 貨車', 'kǎchē / huòchē', 'Truck / Freight vehicle', 'N', '那輛大貨車正在載貨。', 'Nà liàng dà huòchē zhèngzài zàihuò.', 'That big truck is carrying cargo.'],
+  [['boat', 'ship', 'ferry', '船', '輪船'], '船 / 輪船', 'chuán / lúnchuán', 'Boat / Ship / Ferry', 'N', '我們搭船去小琉球玩。', 'Wǒmen dā chuán qù Xiǎoliúqiú wán.', 'We took a boat to Xiaoliuqiu Island.'],
+  [['ambulance', '救護車'], '救護車', 'jiùhùchē', 'Ambulance', 'N', '聽到救護車的聲音要馬上讓路。', 'Tīngdào jiùhùchē de shēngyīn yào mǎshàng rànglù.', 'Yield immediately when you hear an ambulance.'],
+  [['police car', '警車'], '警車', 'jǐngchē', 'Police car', 'N', '路口有一輛警車在巡邏。', 'Lùkǒu yǒu yí liàng jǐngchē zài xúnluó.', 'There is a police car patrolling at the intersection.'],
+  [['ticket', 'train ticket', '票', '車票', '門票'], '票 (車票 / 門票)', 'piào (chēpiào / ménpiào)', 'Ticket (Train/bus ticket = 車票; Admission ticket = 門票)', 'N', '我已經買好兩張高鐵車票了。', 'Wǒ yǐjīng mǎi hǎo liǎng zhāng gāotiě chēpiào le.', 'I have already bought two High-Speed Rail tickets.'],
+  [['station', 'train station', 'bus station', '車站', '火車站'], '車站 / 火車站', 'chēzhàn / huǒchēzhàn', 'Station / Train station', 'N', '我們下午三點在台北車站見面。', 'Wǒmen xiàwǔ sān diǎn zài Táiběi Chēzhàn jiànmiàn.', 'Let’s meet at Taipei Main Station at 3 PM.'],
+  [['driver', 'chauffeur', '司機'], '司機', 'sījī', 'Driver (Taxi/bus driver)', 'N', '計程車司機非常親切。', 'Jìchéngchē sījī fēicháng qīnqiè.', 'The taxi driver is very friendly.'],
+  [['passport', '護照'], '護照', 'hùzhào', 'Passport', 'N', '出國旅遊一定要記得帶護照。', 'Chūguó lǚyóu yídìng yào jìde dài hùzhào.', 'Always remember to bring your passport when traveling abroad.'],
+  [['luggage', 'baggage', 'suitcase', '行李', '行李箱'], '行李 / 行李箱', 'xínglǐ / xínglǐxiāng', 'Luggage / Suitcase', 'N', '我的行李箱放在飯店房間裡。', 'Wǒ de xínglǐxiāng fàng zài fàndiàn fángjiān lǐ.', 'My suitcase is in the hotel room.'],
+  [['road', 'street', '馬路', '路', '街道'], '路 / 馬路 / 街道', 'lù / mǎlù / jiēdào', 'Road / Street', 'N', '過馬路的時候要小心看車。', 'Guò mǎlù de shíhòu yào xiǎoxīn kàn chē.', 'Look out carefully for cars when crossing the street.'],
+  [['bridge', '橋'], '橋', 'qiáo', 'Bridge', 'N', '這座橋晚上開燈以後非常漂亮。', 'Zhè zuò qiáo wǎnshang kāidēng yǐhòu fēicháng piàoliang.', 'This bridge is very beautiful after the lights come on at night.'],
+  [['map', '地圖'], '地圖', 'dìtú', 'Map', 'N', '你可以用手機地圖查路線。', 'Nǐ kěyǐ yòng shǒujī dìtú chá lùxiàn.', 'You can check the route using the map on your phone.'],
+
+  // --- More Animals & Nature ---
+  [['bear', '熊', '黑熊'], '熊 (台灣黑熊)', 'xióng (Táiwān hēixióng)', 'Bear (Formosan black bear = 台灣黑熊)', 'N', '台灣黑熊胸口有一個白色的V字。', 'Táiwān hēixióng xiōngkǒu yǒu yí gè báisè de V-zì.', 'The Formosan black bear has a white V-mark on its chest.'],
+  [['tiger', '老虎'], '老虎', 'lǎohǔ', 'Tiger', 'N', '動物園裡有一隻大老虎。', 'Dòngwùyuán lǐ yǒu yì zhī dà lǎohǔ.', 'There is a big tiger in the zoo.'],
+  [['lion', '獅子'], '獅子', 'shīzi', 'Lion', 'N', '獅子被稱為森林之王。', 'Shīzi bèi chēngwéi sēnlín zhī wáng.', 'The lion is known as the king of the jungle.'],
+  [['elephant', '大象'], '大象', 'dàxiàng', 'Elephant', 'N', '大象的鼻子長長的，耳朵大大的。', 'Dàxiàng de bízi chángcháng de, ěrduo dàdà de.', 'An elephant has a long trunk and big ears.'],
+  [['monkey', '猴子'], '猴子', 'hóuzi', 'Monkey', 'N', '高雄壽山有很多野生猴子。', 'Gāoxióng Shòushān yǒu hěn duō yěshēng hóuzi.', 'There are many wild monkeys on Shoushan in Kaohsiung.'],
+  [['rabbit', 'bunny', '兔子', '小白兔'], '兔子', 'tùzi', 'Rabbit / Bunny', 'N', '小兔子最喜歡吃紅蘿蔔。', 'Xiǎo tùzi zuì xǐhuān chī hóngluóbo.', 'Little rabbits love eating carrots.'],
+  [['horse', '馬'], '馬', 'mǎ', 'Horse (Measure word: 匹 pī)', 'N', '草原上有好幾匹馬在奔跑。', 'Cǎoyuán shàng yǒu hǎo jǐ pī mǎ zài bēnpǎo.', 'Several horses are running across the grassland.'],
+  [['cow', 'cattle', 'ox', '牛', '乳牛'], '牛', 'niú', 'Cow / Ox / Cattle', 'N', '農場裡有很多黑白相間的乳牛。', 'Nóngchǎng lǐ yǒu hěn duō hēibái xiāngjiān de rǔniú.', 'There are many black-and-white dairy cows on the farm.'],
+  [['pig', '豬', '小豬'], '豬', 'zhū', 'Pig', 'N', '這隻粉紅色的小豬真可愛。', 'Zhè zhī fěnhóngsè de xiǎozhū zhēn kě’ài.', 'This little pink pig is so cute.'],
+  [['sheep', 'goat', 'lamb', '羊', '綿羊'], '羊 / 綿羊', 'yáng / miányáng', 'Sheep / Goat', 'N', '清境農場可以看到很多可愛的綿羊。', 'Qīngjìng Nóngchǎng kěyǐ kàndào hěn duō kě’ài de miányáng.', 'You can see many cute sheep at Qingjing Farm.'],
+  [['duck', '鴨', '鴨子'], '鴨子', 'yāzi', 'Duck', 'N', '池塘裡有一群鴨子在游泳。', 'Chítáng lǐ yǒu yì qún yāzi zài yóuyǒng.', 'A flock of ducks is swimming in the pond.'],
+  [['snake', '蛇'], '蛇', 'shé', 'Snake', 'N', '在山裡爬山要小心草叢裡的蛇。', 'Zài shān lǐ páshān yào xiǎoxīn cǎocóng lǐ de shé.', 'Be careful of snakes in the grass when hiking in the mountains.'],
+  [['dragon', '龍'], '龍', 'lóng', 'Dragon', 'N', '端午節的時候大家會划龍舟。', 'Duānwǔjié de shíhòu dàjiā huì huá lóngzhōu.', 'Everyone rows dragon boats during the Dragon Boat Festival.'],
+  [['turtle', 'tortoise', '烏龜'], '烏龜', 'wūguī', 'Turtle / Tortoise (Sea turtle = 海龜 hǎiguī)', 'N', '去小琉球浮潛常常能看到海龜。', 'Qù Xiǎoliúqiú fúqiǎn chángcháng néng kàndào hǎiguī.', 'You can often see sea turtles when snorkeling in Xiaoliuqiu.'],
+  [['butterfly', '蝴蝶'], '蝴蝶', 'húdié', 'Butterfly', 'N', '花園裡有五顏六色的蝴蝶。', 'Huāyuán lǐ yǒu wǔyán-liùsè de húdié.', 'There are colorful butterflies in the garden.'],
+  [['tree', 'trees', '樹', '樹木'], '樹 / 樹木', 'shù / shùmù', 'Tree (Measure word: 棵 kē)', 'N', '公園裡種了很多大樹。', 'Gōngyuán lǐ zhòng le hěn duō dà shù.', 'Many big trees are planted in the park.'],
+  [['flower', 'flowers', '花', '花朵'], '花 / 花朵', 'huā / huāduǒ', 'Flower (Measure word: 朵 duǒ)', 'N', '春天到了，陽明山上的花都開了。', 'Chūntiān dào le, Yángmíngshān shàng de huā dōu kāi le.', 'Spring has arrived, and the flowers on Yangmingshan are in bloom.'],
+  [['mountain', 'mountains', '山', '高山'], '山', 'shān', 'Mountain (Climbing mountains = 爬山 páshān)', 'N', '玉山是台灣最高的山。', 'Yùshān shì Táiwān zuì gāo de shān.', 'Yushan (Jade Mountain) is the highest mountain in Taiwan.'],
+  [['river', '河', '溪'], '河 / 溪', 'hé / xī', 'River / Stream', 'N', '我們傍晚沿著淡水河散步。', 'Wǒmen bàngwǎn yánzhe Dànshuǐ Hé sànbù.', 'We stroll along the Tamsui River in the evening.'],
+  [['ocean', 'sea', 'beach', '海', '大海', '海邊'], '海 / 海邊', 'hǎi / hǎibiān', 'Ocean / Sea / Beach (Go to the beach = 去海邊 qù hǎibiān)', 'N', '夏天我們最喜歡去墾丁的海邊玩水。', 'Xiàtiān wǒmen zuì xǐhuān qù Kěndīng de hǎibiān wánshuǐ.', 'In summer we love going to the beach in Kenting to play in the water.'],
+  [['sun', 'sunshine', '太陽', '陽光'], '太陽 / 陽光', 'tàiyáng / yángguāng', 'Sun / Sunshine', 'N', '今天的太陽很大，出門要擦防曬。', 'Jīntiān de tàiyáng hěn dà, chūmén yào cā fángshài.', 'The sun is strong today—put on sunscreen before going out.'],
+  [['moon', '月亮'], '月亮', 'yuèliang', 'Moon', 'N', '中秋節晚上的月亮又大又圓。', 'Zhōngqiūjié wǎnshang de yuèliang yòu dà yòu yuán.', 'The moon on Mid-Autumn Festival night is big and round.'],
+  [['star', 'stars', '星星'], '星星', 'xīngxing', 'Star', 'N', '合歡山晚上可以看到滿天的星星。', 'Héhuānshān wǎnshang kěyǐ kàndào mǎntiān de xīngxing.', 'At Hehuanshan at night, you can see a sky full of stars.'],
+
+  // --- More Food, Drinks & Tableware ---
+  [['soy milk', 'soymilk', '豆漿'], '豆漿', 'dòujiāng', 'Soy milk (Classic Taiwanese breakfast drink)', 'N', '我早餐想點一杯溫豆漿配燒餅油條。', 'Wǒ zǎocān xiǎng diǎn yì bēi wēn dòujiāng pèi shāobǐng yóutiáo.', 'For breakfast I want warm soy milk with clay-oven rolls and fried dough sticks.'],
+  [['juice', 'fruit juice', '果汁'], '果汁', 'guǒzhī', 'Fruit juice', 'N', '這杯新鮮現打的芒果汁真好喝。', 'Zhè bēi xīnxiān xiàndǎ de mángguǒzhī zhēn hǎohē.', 'This freshly blended mango juice is so tasty.'],
+  [['beer', '啤酒'], '啤酒', 'píjiǔ', 'Beer (Taiwan Beer = 台灣啤酒 Táiwān Píjiǔ)', 'N', '夏天的晚上喝冰涼的啤酒最棒了。', 'Xiàtiān de wǎnshang hē bīngliáng de píjiǔ zuì bàng le.', 'Drinking cold beer on a summer evening is the best.'],
+  [['wine', 'alcohol', 'liquor', '酒', '紅酒'], '酒 (紅酒 / 白酒)', 'jiǔ (hóngjiǔ / báijiǔ)', 'Alcohol / Wine (Red wine = 紅酒 hóngjiǔ)', 'N', '開車不喝酒，喝酒不開車。', 'Kāichē bù hējiǔ, hējiǔ bù kāichē.', 'Don’t drink and drive; don’t drive when drinking.'],
+  [['ice', 'ice cube', '冰', '冰塊'], '冰 / 冰塊', 'bīng / bīngkuài', 'Ice / Ice cubes (Shaved ice dessert = 刨冰 bàobīng / 剉冰 cuòbīng)', 'N', '夏天一定要吃一碗芒果剉冰！', 'Xiàtiān yídìng yào chī yì wǎn mángguǒ cuòbīng!', 'In summer you must eat a bowl of mango shaved ice!'],
+  [['sugar', 'sweet', '糖', '甜'], '糖 (甜 tián = sweet)', 'táng (tián)', 'Sugar (Sweet = 甜 tián; Half sugar = 半糖 bàntáng; Sugar-free = 無糖 wútáng)', 'N / Adj', '我的綠茶要無糖微冰，謝謝。', 'Wǒ de lǜchá yào wútáng wéibīng, xièxie.', 'I would like my green tea sugar-free with light ice, thank you.'],
+  [['salt', 'salty', '鹽', '鹹'], '鹽 (鹹 xián = salty)', 'yán (xián)', 'Salt (Salty = 鹹 xián)', 'N / Adj', '這碗湯太鹹了，請加一點水。', 'Zhè wǎn tāng tài xián le, qǐng jiā yìdiǎn shuǐ.', 'This bowl of soup is too salty, please add a little water.'],
+  [['spicy', 'chili', 'hot spicy', '辣', '辣椒'], '辣 / 辣椒', 'là / làjiāo', 'Spicy / Chili pepper (Mild spicy = 小辣 xiǎolà; Non-spicy = 不辣 búlà)', 'Adj / N', '請問你的牛肉麵要加辣嗎？', 'Qǐngwèn nǐ de niúròumiàn yào jiā là ma?', 'Would you like chili added to your beef noodles?'],
+  [['sour', '酸'], '酸', 'suān', 'Sour (Hot and sour soup = 酸辣湯 suānlàtāng)', 'Adj', '這顆檸檬好酸喔！', 'Zhè kē níngméng hǎo suān ō!', 'This lemon is so sour!'],
+  [['tofu', 'stinky tofu', '豆腐', '臭豆腐'], '豆腐 (臭豆腐)', 'dòufu (chòudòufu)', 'Tofu (Stinky tofu = 臭豆腐 chòudòufu)', 'N', '台灣的炸臭豆腐配泡菜超級好吃！', 'Táiwān de zhá chòudòufu pèi pàocài chāojí hǎochī!', 'Taiwanese fried stinky tofu with pickled cabbage is super delicious!'],
+  [['dumpling', 'dumplings', 'xiaolongbao', '水餃', '小籠包'], '水餃 / 小籠包', 'shuǐjiǎo / xiǎolóngbāo', 'Boiled dumplings (水餃) / Soup dumplings (小籠包)', 'N', '我點了十顆水餃跟一碗酸辣湯。', 'Wǒ diǎn le shí kē shuǐjiǎo gēn yì wǎn suānlàtāng.', 'I ordered ten dumplings and a bowl of hot and sour soup.'],
+  [['hotpot', 'hot pot', '火鍋'], '火鍋', 'huǒguō', 'Hotpot', 'N', '冬天跟朋友一起吃麻辣火鍋最溫暖了！', 'Dōngtiān gēn péngyǒu yìqǐ chī málà huǒguō zuì wēnnuǎn le!', 'Eating spicy hotpot with friends in winter is the warmest!'],
+  [['soup', '湯'], '湯', 'tāng', 'Soup (Measure word: 碗 wǎn)', 'N', '請趁熱喝這碗雞湯。', 'Qǐng chènrè hē zhè wǎn jītāng.', 'Please drink this bowl of chicken soup while it’s hot.'],
+  [['cake', '蛋糕'], '蛋糕', 'dàngāo', 'Cake (Birthday cake = 生日蛋糕 shēngrì dàngāo)', 'N', '我們買了一個草莓蛋糕幫她慶生。', 'Wǒmen mǎi le yí gè cǎoméi dàngāo bāng tā qìngshēng.', 'We bought a strawberry cake to celebrate her birthday.'],
+  [['chocolate', '巧克力'], '巧克力', 'qiǎokèlì', 'Chocolate', 'N', '這盒苦甜巧克力是送給你的禮物。', 'Zhè hé kǔtián qiǎokèlì shì sòng gěi nǐ de lǐwù.', 'This box of bittersweet chocolate is a gift for you.'],
+  [['ice cream', '冰淇淋'], '冰淇淋', 'bīngqílín', 'Ice cream', 'N', '你想吃香草冰淇淋還是巧克力冰淇淋？', 'Nǐ xiǎng chī xiāngcǎo bīngqílín háishì qiǎokèlì bīngqílín?', 'Would you like vanilla ice cream or chocolate ice cream?'],
+  [['chopsticks', '筷子'], '筷子', 'kuàizi', 'Chopsticks (Measure word: 雙 shuāng — a pair of chopsticks)', 'N', '你很會用筷子夾菜耶！', 'Nǐ hěn huì yòng kuàizi jiácài yē!', 'You are really good at using chopsticks to pick up food!'],
+  [['spoon', '湯匙'], '湯匙', 'tāngchí', 'Spoon', 'N', '請給我一支湯匙跟一雙筷子。', 'Qǐng gěi wǒ yì zhī tāngchí gēn yì shuāng kuàizi.', 'Please give me a spoon and a pair of chopsticks.'],
+  [['fork', '叉子'], '叉子', 'chāzi', 'Fork', 'N', '吃義大利麵的時候會用到叉子。', 'Chī Yìdàlìmiàn de shíhòu huì yòngdào chāzi.', 'You use a fork when eating spaghetti.'],
+  [['menu', '菜單'], '菜單', 'càidān', 'Menu', 'N', '不好意思，請給我們看菜單。', 'Bù hǎoyìsi, qǐng gěi wǒmen kàn càidān.', 'Excuse me, please show us the menu.'],
+
+  // --- More Fruits & Vegetables ---
+  [['orange', 'tangerine', '橘子', '柳丁'], '柳丁 / 橘子', 'liǔdīng / júzi', 'Orange / Tangerine (In Taiwan, sweet oranges are called 柳丁 liǔdīng)', 'N', '台灣冬天的柳丁跟橘子最甜了。', 'Táiwān dōngtiān de liǔdīng gēn júzi zuì tián le.', 'Oranges and tangerines in Taiwan are sweetest in winter.'],
+  [['watermelon', '西瓜'], '西瓜', 'xīguā', 'Watermelon', 'N', '夏天喝冰涼的西瓜汁非常解渴。', 'Xiàtiān hē bīngliáng de xīguāzhī fēicháng jiěkě.', 'Drinking cold watermelon juice in summer really quenches thirst.'],
+  [['strawberry', '草莓'], '草莓', 'cǎoméi', 'Strawberry', 'N', '苗栗大湖的草莓非常有名。', 'Miáolì Dàhú de cǎoméi fēicháng yǒumíng.', 'Strawberries from Dahu, Miaoli are very famous.'],
+  [['mango', '芒果'], '芒果', 'mángguǒ', 'Mango', 'N', '台灣愛文芒果香氣濃郁又多汁。', 'Táiwān Àiwén mángguǒ xiāngqì nóngyù yòu duōzhī.', 'Taiwan Irwin mangoes are fragrant and juicy.'],
+  [['pineapple', '鳳梨'], '鳳梨', 'fènglí', 'Pineapple (Taiwan term is 鳳梨 fènglí; Pineapple cake = 鳳梨酥 fènglísū)', 'N', '鳳梨酥是台灣最受歡迎的伴手禮。', 'Fènglísū shì Táiwān zuì shòu huānyíng de bànshǒulǐ.', 'Pineapple cakes are Taiwan’s most popular souvenir gift.'],
+  [['grape', 'grapes', '葡萄'], '葡萄', 'pútáo', 'Grape', 'N', '這串紫色的葡萄很甜。', 'Zhè chuàn zǐsè de pútáo hěn tián.', 'This bunch of purple grapes is very sweet.'],
+  [['vegetable', 'vegetables', '蔬菜', '青菜'], '蔬菜 / 青菜', 'shūcài / qīngcài', 'Vegetables / Leafy greens', 'N', '每天都要多吃蔬菜跟水果。', 'Měitiān dōu yào duō chī shūcài gēn shuǐguǒ.', 'Eat plenty of vegetables and fruits every day.'],
+
+  // --- Body, Health & Clothing ---
+  [['head', '頭'], '頭', 'tóu', 'Head (Headache = 頭痛 tóutòng)', 'N', '我今天有一點頭痛，想早點休息。', 'Wǒ jīntiān yǒu yìdiǎn tóutòng, xiǎng zǎodiǎn xiūxí.', 'I have a slight headache today and want to rest early.'],
+  [['eye', 'eyes', '眼睛'], '眼睛', 'yǎnjīng', 'Eye / Eyes', 'N', '看電腦太久了，讓眼睛休息一下吧。', 'Kàn diànnǎo tài jiǔ le, ràng yǎnjīng xiūxí yíxià ba.', 'You’ve looked at the computer too long—give your eyes a rest.'],
+  [['ear', 'ears', '耳朵'], '耳朵', 'ěrduo', 'Ear / Ears', 'N', '兔子的耳朵長長的。', 'Tùzi de ěrduo chángcháng de.', 'A rabbit’s ears are long.'],
+  [['nose', '鼻子'], '鼻子', 'bízi', 'Nose', 'N', '天氣變冷的時候，我的鼻子容易過敏。', 'Tiānqì biàn lěng de shíhòu, wǒ de bízi róngyì guòmǐn.', 'When the weather turns cold, my nose easily gets allergies.'],
+  [['mouth', '嘴巴', '口'], '嘴巴 / 口', 'zuǐbā / kǒu', 'Mouth', 'N', '吃東西的時候不要張開嘴巴說話。', 'Chī dōngxi de shíhòu búyào zhāngkāi zuǐbā shuōhuà.', 'Don’t talk with your mouth open while eating.'],
+  [['hand', 'hands', '手'], '手', 'shǒu', 'Hand (Wash hands = 洗手 xǐshǒu)', 'N', '吃飯以前一定要先洗手。', 'Chīfàn yǐqián yídìng yào xiān xǐshǒu.', 'Always wash your hands before eating.'],
+  [['foot', 'feet', '腳'], '腳', 'jiǎo', 'Foot / Feet', 'N', '今天走太多路了，我的腳好痠。', 'Jīntiān zǒu tài duō lù le, wǒ de jiǎo hǎo suān.', 'I walked too much today and my feet are sore.'],
+  [['stomach', 'belly', '肚子', '胃'], '肚子 / 胃', 'dùzi / wèi', 'Stomach / Belly (Hungry = 肚子餓 dùzi è; Stomachache = 肚子痛 dùzi tòng)', 'N', '已經十二點了，我的肚子好餓喔！', 'Yǐjīng shí’èr diǎn le, wǒ de dùzi hǎo è ō!', 'It’s already 12 o’clock, my stomach is so hungry!'],
+  [['sick', 'ill', '生病', '不舒服'], '生病 / 不舒服', 'shēngbìng / bù shūfu', 'Sick / Feeling unwell', 'V / Adj', '他今天生病了，所以請假沒來上課。', 'Tā jīntiān shēngbìng le, suǒyǐ qǐngjià méi lái shàngkè.', 'He is sick today, so he took leave and didn’t come to class.'],
+  [['medicine', 'drug', 'pill', '藥'], '藥', 'yào', 'Medicine (Take medicine = 吃藥 chīyào)', 'N', '記得飯後要按時吃藥喔！', 'Jìde fànhòu yào ànshí chīyào ō!', 'Remember to take your medicine on time after meals!'],
+  [['clothes', 'clothing', '衣服'], '衣服', 'yīfu', 'Clothes / Clothing (Measure word: 件 jiàn)', 'N', '今天天氣比較冷，要多穿一件衣服。', 'Jīntiān tiānqì bǐjiào lěng, yào duō chuān yí jiàn yīfu.', 'The weather is colder today, so wear an extra layer of clothes.'],
+  [['shoes', 'shoe', '鞋子', '鞋'], '鞋子', 'xiézi', 'Shoes (Measure word: 雙 shuāng — a pair of shoes)', 'N', '進台灣人的家裡以前，通常要先脫鞋子。', 'Jìn Táiwānrén de jiālǐ yǐqián, tōngcháng yào xiān tuō xiézi.', 'Before entering a home in Taiwan, you usually take off your shoes first.'],
+  [['glasses', 'eyeglasses', '眼鏡'], '眼鏡', 'yǎnjìng', 'Glasses / Eyeglasses (Wear glasses = 戴眼鏡 dài yǎnjìng)', 'N', '如果不戴眼鏡，我就看不清楚黑板上的字。', 'Rúguǒ bú dài yǎnjìng, wǒ jiù kàn bù qīngchǔ hēibǎn shàng de zì.', 'If I don’t wear my glasses, I can’t see the words on the blackboard clearly.'],
+
+  // --- Home & Daily Objects ---
+  [['door', '門'], '門', 'mén', 'Door / Gate (Open the door = 開門 kāimén; Close the door = 關門 guānmén)', 'N', '出門的時候請隨手關門。', 'Chūmén de shíhòu qǐng suíshǒu guānmén.', 'Please close the door behind you when going out.'],
+  [['window', '窗戶', '窗'], '窗戶', 'chuānghu', 'Window', 'N', '請打開窗戶，讓新鮮空氣進來。', 'Qǐng dǎkāi chuānghu, ràng xīnxiān kōngqì jìnlái.', 'Please open the window to let fresh air in.'],
+  [['table', 'desk', '桌子', '書桌'], '桌子 / 書桌', 'zhuōzi / shūzhuō', 'Table / Desk (Measure word: 張 zhāng)', 'N', '你的中文課本放在書桌上。', 'Nǐ de Zhōngwén kèběn fàng zài shūzhuō shàng.', 'Your Chinese textbook is on the desk.'],
+  [['chair', '椅子'], '椅子', 'yǐzi', 'Chair (Measure word: 張 zhāng)', 'N', '請拉一張椅子過來坐。', 'Qǐng lā yì zhāng yǐzi guòlái zuò.', 'Please pull up a chair and have a seat.'],
+  [['bed', '床'], '床', 'chuáng', 'Bed (Wake up / get out of bed = 起床 qǐchuáng)', 'N', '我每天早上七點起床。', 'Wǒ měitiān zǎoshang qī diǎn qǐchuáng.', 'I get out of bed at 7 AM every morning.'],
+  [['key', 'keys', '鑰匙'], '鑰匙', 'yàoshi', 'Key', 'N', '你有看到我的房間鑰匙嗎？', 'Nǐ yǒu kàndào wǒ de fángjiān yàoshi ma?', 'Have you seen my room key?'],
+  [['television', 'tv', '電視'], '電視', 'diànshì', 'Television / TV (Watch TV = 看電視 kàn diànshì)', 'N', '我喜歡看台灣的電視節目學中文。', 'Wǒ xǐhuān kàn Táiwān de diànshì jiémù xué Zhōngwén.', 'I like watching Taiwanese TV shows to learn Chinese.'],
+  [['air conditioner', 'ac', '冷氣', '空調'], '冷氣', 'lěngqì', 'Air conditioner (In Taiwan, everyone says 冷氣 lěngqì — 開冷氣 = turn on the AC)', 'N', '夏天太熱了，我們開冷氣吧！', 'Xiàtiān tài rè le, wǒmen kāi lěngqì ba!', 'Summer is too hot, let’s turn on the air conditioner!'],
+  [['trash', 'garbage', 'rubbish', '垃圾'], '垃圾', 'lèsè', 'Trash / Garbage (Note: In Taiwan Mandarin, 垃圾 is pronounced lèsè!)', 'N', '在台灣，大家聽到音樂聲就會出來倒垃圾。', 'Zài Táiwān, dàjiā tīngdào yīnyuè shēng jiù huì chūlái dào lèsè.', 'In Taiwan, when people hear the garbage truck music, they come out to take out the trash.'],
+
+  // --- Time, Calendar & Seasons ---
+  [['today', '今天'], '今天', 'jīntiān', 'Today', 'N', '今天是星期幾？', 'Jīntiān shì xīngqíjǐ?', 'What day of the week is today?'],
+  [['tomorrow', '明天'], '明天', 'míngtiān', 'Tomorrow', 'N', '我們明天見！', 'Wǒmen míngtiān jiàn!', 'See you tomorrow!'],
+  [['yesterday', '昨天'], '昨天', 'zuótiān', 'Yesterday', 'N', '我昨天去逛台北夜市。', 'Wǒ zuótiān qù guàng Táiběi yèshì.', 'I went to a Taipei night market yesterday.'],
+  [['now', 'right now', '現在'], '現在', 'xiànzài', 'Now / Right now', 'N', '請問現在幾點？', 'Qǐngwèn xiànzài jǐ diǎn?', 'Excuse me, what time is it now?'],
+  [['weekend', '週末'], '週末', 'zhōumò', 'Weekend', 'N', '祝你週末愉快！', 'Zhù nǐ zhōumò yúkuài!', 'Wishing you a happy weekend!'],
+  [['birthday', 'happy birthday', '生日', '生日快樂'], '生日 (生日快樂)', 'shēngrì (Shēngrì kuàilè!)', 'Birthday (Happy Birthday = 生日快樂 Shēngrì kuàilè!)', 'N', '祝你生日快樂，天天開心！', 'Zhù nǐ shēngrì kuàilè, tiāntiān kāixīn!', 'Happy birthday to you, and may you be happy every day!'],
+  [['spring', '春天'], '春天', 'chūntiān', 'Spring', 'N', '春天的天氣溫暖又舒服。', 'Chūntiān de tiānqì wēnnuǎn yòu shūfu.', 'Spring weather is warm and comfortable.'],
+  [['summer', '夏天'], '夏天', 'xiàtiān', 'Summer', 'N', '台灣的夏天很熱，適合去海邊玩。', 'Táiwān de xiàtiān hěn rè, shìhé qù hǎibiān wán.', 'Summers in Taiwan are hot—great for going to the beach.'],
+  [['autumn', 'fall', '秋天'], '秋天', 'qiūtiān', 'Autumn / Fall', 'N', '秋天是賞楓葉的好季節。', 'Qiūtiān shì shǎng fēngyè de hǎo jìjié.', 'Autumn is a great season for viewing maple leaves.'],
+  [['winter', '冬天'], '冬天', 'dōngtiān', 'Winter', 'N', '冬天的時候我們喜歡去北投泡溫泉。', 'Dōngtiān de shíhòu wǒmen xǐhuān qù Běitóu pào wēnquán.', 'In winter we like going to Beitou to soak in hot springs.'],
+
+  // --- Countries & Languages ---
+  [['taiwan', 'taiwanese', '台灣', '臺灣'], '台灣 / 臺灣', 'Táiwān', 'Taiwan (Taiwanese person = 台灣人 Táiwānrén)', 'N', '我非常喜歡台灣的美食和人情味。', 'Wǒ fēicháng xǐhuān Táiwān de měishí hé rénqíngwèi.', 'I really love Taiwan’s cuisine and warm hospitality.'],
+  [['chinese', 'mandarin', '中文', '華語', '國語'], '中文 / 華語', 'Zhōngwén / Huáyǔ', 'Chinese / Mandarin language (Traditional Chinese = 繁體中文 fántǐ Zhōngwén)', 'N', '你的中文說得真好！', 'Nǐ de Zhōngwén shuō de zhēn hǎo!', 'You speak Chinese really well!'],
+  [['english', '英文', '英語'], '英文 / 英語', 'Yīngwén / Yīngyǔ', 'English language', 'N', '請問你會說英文嗎？', 'Qǐngwèn nǐ huì shuō Yīngwén ma?', 'Excuse me, do you speak English?'],
+  [['japan', 'japanese', '日本', '日文'], '日本', 'Rìběn', 'Japan (Japanese person = 日本人 Rìběnrén; Japanese language = 日文 Rìwén)', 'N', '我明年打算去日本旅遊。', 'Wǒ míngnián dǎsuàn qù Rìběn lǚyóu.', 'I plan to travel to Japan next year.'],
+  [['usa', 'america', 'american', '美國'], '美國', 'Měiguó', 'United States / America (American = 美國人 Měiguórén)', 'N', '他是從美國來的留學生。', 'Tā shì cóng Měiguó lái de liúxuéshēng.', 'He is an international student from the United States.'],
+  [['philippines', 'filipino', '菲律賓'], '菲律賓', 'Fēilǜbīn', 'Philippines (Filipino = 菲律賓人 Fēilǜbīnrén)', 'N', '我的好朋友來自菲律賓。', 'Wǒ de hǎo péngyǒu láizì Fēilǜbīn.', 'My good friend comes from the Philippines.'],
+
+  // --- Essential Adjectives & Verbs ---
+  [['big', 'large', '大'], '大', 'dà', 'Big / Large', 'Adj', '這間教室又大又明亮。', 'Zhè jiān jiàoshì yòu dà yòu míngliàng.', 'This classroom is big and bright.'],
+  [['small', 'little', '小'], '小', 'xiǎo', 'Small / Little', 'Adj', '請給我一杯小杯的熱拿鐵。', 'Qǐng gěi wǒ yì bēi xiǎo bēi de rè nátiě.', 'Please give me a small cup of hot latte.'],
+  [['fast', 'quick', '快'], '快', 'kuài', 'Fast / Quick (Speak slower = 說慢一點 shuō màn yìdiǎn)', 'Adj', '高鐵的速度非常快。', 'Gāotiě de sùdù fēicháng kuài.', 'The speed of the High-Speed Rail is very fast.'],
+  [['slow', 'slowly', '慢'], '慢', 'màn', 'Slow (Please speak slower = 請說慢一點 Qǐng shuō màn yìdiǎn)', 'Adj', '不好意思，我的中文還不太好，請說慢一點。', 'Bù hǎoyìsi, wǒ de Zhōngwén hái bú tài hǎo, qǐng shuō màn yìdiǎn.', 'Excuse me, my Chinese isn’t very good yet—please speak a bit slower.'],
+  [['hot', '熱'], '熱', 'rè', 'Hot', 'Adj', '今天天氣好熱，我想喝冰水。', 'Jīntiān tiānqì hǎo rè, wǒ xiǎng hē bīngshuǐ.', 'The weather is so hot today, I want to drink ice water.'],
+  [['cold', '冷', '冰'], '冷 (weather) / 冰 (iced drink)', 'lěng / bīng', 'Cold', 'Adj', '冬天外面很冷，要穿外套喔！', 'Dōngtiān wàimiàn hěn lěng, yào chuān wàitào ō!', 'It’s very cold outside in winter—wear a coat!'],
+  [['expensive', '貴'], '貴', 'guì', 'Expensive (Too expensive = 太貴了 tài guì le)', 'Adj', '這件外套太貴了，可以算便宜一點嗎？', 'Zhè jiàn wàitào tài guì le, kěyǐ suàn piányi yìdiǎn ma?', 'This jacket is too expensive—can you make it a little cheaper?'],
+  [['cheap', 'inexpensive', '便宜'], '便宜', 'piányi', 'Cheap / Inexpensive / Good value', 'Adj', '台灣夜市的小吃又好吃又便宜。', 'Táiwān yèshì de xiǎochī yòu hǎochī yòu piányi.', 'Snacks at Taiwanese night markets are both delicious and inexpensive.'],
+  [['easy', 'simple', '簡單', '容易'], '簡單 / 容易', 'jiǎndān / róngyì', 'Easy / Simple', 'Adj', '只要每天練習，學中文其實很簡單！', 'Zhǐyào měitiān liànxí, xué Zhōngwén qíshí hěn jiǎndān!', 'As long as you practice daily, learning Chinese is actually quite simple!'],
+  [['difficult', 'hard', '難', '困難'], '難 / 困難', 'nán / kùnnán', 'Difficult / Hard', 'Adj', '繁體字雖然有一點難，但是非常漂亮。', 'Fántǐzì suīrán yǒu yìdiǎn nán, dànshì fēicháng piàoliang.', 'Although Traditional Chinese characters are a bit hard, they are very beautiful.'],
+  [['eat', 'eating', '吃', '吃飯'], '吃 / 吃飯', 'chī / chīfàn', 'To eat / To have a meal', 'V', '你吃飽了嗎？我們一起去吃飯吧！', 'Nǐ chībǎo le ma? Wǒmen yìqǐ qù chīfàn ba!', 'Have you eaten? Let’s go eat together!'],
+  [['drink', 'drinking', '喝'], '喝', 'hē', 'To drink', 'V', '你想喝茶、喝咖啡，還是喝珍珠奶茶？', 'Nǐ xiǎng hē chá, hē kāfēi, háishì hē zhēnzhū nǎichá?', 'Would you like to drink tea, coffee, or bubble milk tea?'],
+  [['buy', 'buying', '買'], '買', 'mǎi', 'To buy / Purchase', 'V', '我想去書店買一本中文字典。', 'Wǒ xiǎng qù shūdiàn mǎi yì běn Zhōngwén zìdiǎn.', 'I want to go to the bookstore to buy a Chinese dictionary.'],
+  [['go', 'going', '去', '走'], '去', 'qù', 'To go', 'V', '你明天要去哪裡玩？', 'Nǐ míngtiān yào qù nǎlǐ wán?', 'Where are you going to hang out tomorrow?'],
+  [['come', 'coming', '來'], '來', 'lái', 'To come (Welcome to Taiwan = 歡迎來台灣 Huānyíng lái Táiwān)', 'V', '歡迎你來台灣玩！', 'Huānyíng nǐ lái Táiwān wán!', 'Welcome to Taiwan!'],
+  [['speak', 'talk', 'say', '說', '講', '說話'], '說 / 講', 'shuō / jiǎng', 'To speak / To say / To talk', 'V', '他會說流利的中文跟英文。', 'Tā huì shuō liúlì de Zhōngwén gēn Yīngwén.', 'He can speak fluent Chinese and English.'],
+  [['listen', 'hear', '聽'], '聽', 'tīng', 'To listen / To hear (Listen to music = 聽音樂 tīng yīnyuè)', 'V', '我喜歡聽台灣流行音樂練習中文聽力。', 'Wǒ xǐhuān tīng Táiwān liúxíng yīnyuè liànxí Zhōngwén tīnglì.', 'I like listening to Taiwanese pop music to practice Chinese listening.'],
+  [['read', 'look', 'watch', 'see', '看', '看書', '閱讀'], '看 / 閱讀', 'kàn / yuèdú', 'To look / To watch / To read (Read a book = 看書 kànshū)', 'V', '我每天晚上都會看半小時的中文書。', 'Wǒ měitiān wǎnshang dōu huì kàn bàn xiǎoshí de Zhōngwén shū.', 'I read a Chinese book for half an hour every evening.'],
+  [['write', 'writing', '寫', '寫字'], '寫 / 寫字', 'xiě / xiězì', 'To write (Write Chinese characters = 寫漢字 xiě Hànzì)', 'V', '多練習寫繁體字，就會越來越熟練。', 'Duō liànxí xiě fántǐzì, jiù huì yuè lái yuè shóuliàn.', 'Practice writing Traditional Chinese characters more and you will get more skillful.'],
+  [['like', '喜歡'], '喜歡', 'xǐhuān', 'To like', 'V', '你喜歡吃台灣的水果嗎？', 'Nǐ xǐhuān chī Táiwān de shuǐguǒ ma?', 'Do you like eating Taiwanese fruit?'],
+  [['want', 'would like', '要', '想', '想要'], '想 / 要 / 想要', 'xiǎng / yào / xiǎngyào', 'To want / Would like to', 'V', '我想要點一杯大杯的珍珠奶茶。', 'Wǒ xiǎngyào diǎn yì bēi dà bēi de zhēnzhū nǎichá.', 'I would like to order a large cup of bubble milk tea.'],
+  [['wait', 'wait a minute', '等', '等一下'], '等 / 等一下', 'děng / děng yíxià', 'To wait / Wait a moment', 'V', '請等一下，我馬上就來！', 'Qǐng děng yíxià, wǒ mǎshàng jiù lái!', 'Please wait a moment, I’ll be right there!'],
+  [['walk', 'walking', '走路', '散步'], '走路 / 散步', 'zǒulù / sànbù', 'To walk (Take a walk/stroll = 散步 sànbù)', 'V', '從這裡走路到捷運站只要五分鐘。', 'Cóng zhèlǐ zǒulù dào jiéyùizhàn zhǐ yào wǔ fēnzhōng.', 'Walking from here to the MRT station takes only five minutes.'],
+  [['run', 'running', 'jog', '跑步'], '跑步', 'pǎobù', 'To run / To jog', 'V', '我每天早上都在公園跑步運動。', 'Wǒ měitiān zǎoshang dōu zài gōngyuán pǎobù yùndòng.', 'I go running in the park for exercise every morning.'],
+  [['swim', 'swimming', '游泳'], '游泳', 'yóuyǒng', 'To swim', 'V', '夏天去游泳池游泳最涼快了。', 'Xiàtiān qù yóuyǒngchí yóuyǒng zuì liángkuài le.', 'Going swimming in the pool in summer is so refreshing.'],
+  [['sing', 'singing', '唱歌'], '唱歌', 'chànggē', 'To sing (In Taiwan, going to karaoke = 唱 KTV chàng KTV)', 'V', '台灣人週末很喜歡跟朋友去 KTV 唱歌。', 'Táiwānrén zhōumò hěn xǐhuān gēn péngyǒu qù KTV chànggē.', 'Taiwanese people love going to KTV with friends to sing on weekends.'],
+];
+
+export const EXTENDED_MANDARIN_LEXICON: EverydayVocabEntry[] = COMPACT_VOCAB_DATA.map(
+  ([enKeywords, hanzi, pinyin, eng, pos, exZh, exPy, exEn]) => ({
+    enKeywords,
+    hanzi,
+    pinyin,
+    eng,
+    pos,
+    exZh,
+    exPy,
+    exEn,
+  })
+);

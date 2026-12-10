@@ -1,0 +1,6 @@
+{
+  "name": "TOCFL Chinese Learning Map",
+  "description": "Interactive TOCFL Chinese learning platform with gamified roadmap, accessible quizzes, Hanzi stroke practice, flashcards, dictionary, and AI tutor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
