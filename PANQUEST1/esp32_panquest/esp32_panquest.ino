@@ -1,7 +1,5 @@
 #include <SPI.h>
 #include <SD.h>
-#include <WiFi.h>
-#include <HTTPClient.h>
 #include <Preferences.h>
 #include <BLEDevice.h>
 #include <BLEServer.h>
@@ -19,35 +17,24 @@
 #include "chinese_fonts_hd.h"
 #include "stroke_data.h"
 
-// ================= WIRELESS SYNC CONFIG (WI-FI + BLE) =================
-// Tip: You can leave these blank and configure Wi-Fi wirelessly from the
-// PanQuest website using the "Tablet -> Pair PanQuest-Tablet (BLE)" button!
-#define DEFAULT_WIFI_SSID   ""
-#define DEFAULT_WIFI_PASS   ""
-#define DEFAULT_SERVER_URL  "http://192.168.1.10:3000"
-
-#define BLE_DEVICE_NAME     "PanQuest-Tablet"
+// ================= BLUETOOTH (BLE) SYNC CONFIG =================
+// Pair wirelessly from PanQuest.html using "Tablet -> Pair PanQuest Tablet (BLE)"
+#define BLE_DEVICE_NAME     "PanQuest Tablet"
 #define BLE_SERVICE_UUID    "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define BLE_RX_CHAR_UUID    "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
 #define BLE_TX_CHAR_UUID    "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 
 Preferences prefs;
-String wifiSsid   = DEFAULT_WIFI_SSID;
-String wifiPass   = DEFAULT_WIFI_PASS;
-String serverUrl  = DEFAULT_SERVER_URL;
 
 BLEServer* pBleServer = nullptr;
 BLECharacteristic* pBleTxChar = nullptr;
 bool bleClientConnected = false;
 bool lastBleConnected = false;
-bool lastWifiConnected = false;
 String bleRxAccum = "";
 String pendingBleMessage = "";
 bool hasPendingBleMessage = false;
 bool syncDirty = false;
 String lastMasteredChar = "";
-unsigned long lastWifiPollMs = 0;
-unsigned long lastWifiRetryMs = 0;
 
 // Dynamic synced flashcard override (so ANY card from PanQuest.html displays in sync)
 bool useSyncedCard = false;
@@ -111,36 +98,36 @@ void applyEspTheme(bool dark) {
   isDarkTheme = dark;
   if (dark) {
     COLOR_BG          = 0x0882;  // Dark Canvas (#0E1116)
-    COLOR_SUBTLE      = 0x10C4;  // Dark Subtle (#161B22)
-    COLOR_CARD        = 0x18E4;  // Dark Card (#161B22 / #1B222C)
-    COLOR_GREEN       = 0x2B48;  // Dark Sage (#2F6B45)
-    COLOR_TEAL        = 0x15D4;  // Dark Mode Teal (#14B8A6)
-    COLOR_BLUE        = 0xA2A7;  // Dark Terracotta (#A9563A)
-    COLOR_ORANGE      = 0xEA28;  // Warm Coral (#EF4444 / #E07A5F)
-    COLOR_PURPLE      = 0x1B08;  // Deep Forest (#1D5F42)
-    COLOR_RED         = 0xE228;  // Alert Coral
-    COLOR_INK         = 0xF7BE;  // Light Ink (#F4F4F5)
-    COLOR_TEXT_DARK   = 0xF7BE;  // Light Text (#F4F4F5)
-    COLOR_TEXT_MUTED  = 0x9CF3;  // Muted Zinc (#A1A1AA)
-    COLOR_BORDER      = 0x2967;  // Dark Border (#262D38)
-    COLOR_GHOST       = 0x2125;  // Subtle Dark Ghost Guide
-    COLOR_GRID        = 0x3146;  // Subtle Dark Grid
+    COLOR_SUBTLE      = 0x10E4;  // Dark Subtle (#141A22)
+    COLOR_CARD        = 0x1925;  // Dark Card (#1B232E — clear contrast vs BG)
+    COLOR_GREEN       = 0x2BA9;  // Crisp Dark Sage (#2F754C)
+    COLOR_TEAL        = 0x15D4;  // Vivid Dark Teal (#14B8A6)
+    COLOR_BLUE        = 0xB2E7;  // Warm Terracotta (#B45D3E)
+    COLOR_ORANGE      = 0xEC68;  // Warm Accent Coral
+    COLOR_PURPLE      = 0x1B89;  // Deep Jade (#1E704D)
+    COLOR_RED         = 0xE228;  // Vivid Wrong Red
+    COLOR_INK         = 0xFFFF;  // Crisp White Ink
+    COLOR_TEXT_DARK   = 0xF7BE;  // Crisp Light Text (#F4F4F5)
+    COLOR_TEXT_MUTED  = 0xB5B6;  // Readable Muted Light Gray (#B4B6B8)
+    COLOR_BORDER      = 0x4269;  // Clear Dark Border (#424C5A)
+    COLOR_GHOST       = 0x29A7;  // Visible Dark Ghost Guide
+    COLOR_GRID        = 0x3A08;  // Subtle Dark Grid
   } else {
-    COLOR_BG          = 0xFFDE;
-    COLOR_SUBTLE      = 0xF7BE;
-    COLOR_CARD        = 0xFFFF;
-    COLOR_GREEN       = 0x4BEB;
-    COLOR_TEAL        = 0x0BAF;
-    COLOR_BLUE        = 0xBB28;
-    COLOR_ORANGE      = 0xE3CB;
-    COLOR_PURPLE      = 0x1285;
-    COLOR_RED         = 0xB186;
-    COLOR_INK         = 0x1946;
-    COLOR_TEXT_DARK   = 0x1946;
-    COLOR_TEXT_MUTED  = 0x6B90;
-    COLOR_BORDER      = 0xCED9;
-    COLOR_GHOST       = 0xE75C;
-    COLOR_GRID        = 0xEEBA;
+    COLOR_BG          = 0xFFDE;  // Warm Paper (#FAF9F6)
+    COLOR_SUBTLE      = 0xEF7D;  // Soft Matcha Paper (#EEF2EE)
+    COLOR_CARD        = 0xFFFF;  // Pure Card White (#FFFFFF)
+    COLOR_GREEN       = 0x4BEB;  // Sage Green (#4F7D58)
+    COLOR_TEAL        = 0x0BAF;  // Taiwan Jade / Teal (#0F766E)
+    COLOR_BLUE        = 0xBB28;  // Warm Terracotta (#B96446)
+    COLOR_ORANGE      = 0xE3CB;  // Muted Terracotta Accent (#E07A5F)
+    COLOR_PURPLE      = 0x1285;  // Deep Matcha Ink (#14532D)
+    COLOR_RED         = 0xC186;  // Clear Wrong Red (#C43232)
+    COLOR_INK         = 0x1946;  // Charcoal Ink (#1F2937)
+    COLOR_TEXT_DARK   = 0x1946;  // Charcoal Ink (#1F2937)
+    COLOR_TEXT_MUTED  = 0x5AEB;  // Readable Slate (#5A5E66)
+    COLOR_BORDER      = 0xB617;  // Crisp Matcha-Gray Border
+    COLOR_GHOST       = 0xDEFB;  // Faint Ghost Guide
+    COLOR_GRID        = 0xDE99;  // Subtle Calligraphy Grid
   }
 }
 
@@ -231,13 +218,21 @@ int dictWordIdx = 0;          // Active global word index for detail view
 int dictDragStartY = -1;
 bool dictDragging = false;
 
-// Practice Quiz state
+// Practice Quiz state (Shuffled 10-question test + Score/Result + Retry Wrong Answers!)
+#define QUIZ_MAX_QUESTIONS 10
+int quizPool[QUIZ_MAX_QUESTIONS];
+int quizTotal = QUIZ_MAX_QUESTIONS;
+int quizPos = 0;
 int quizWordIdx = 0;
 int quizOptWordIdx[4] = {0, 1, 2, 3};
 int quizCorrectOpt = 0;
 int quizSelectedOpt = -1;
 bool quizChecked = false;
 int quizScore = 0;
+int quizWrongPool[QUIZ_MAX_QUESTIONS];
+int quizWrongCount = 0;
+bool quizFinished = false;
+bool quizRetryMode = false;
 
 // Writing Practice state
 int writeCharIdx = 0;
@@ -285,7 +280,10 @@ void drawWriteCanvas(bool showNextHint);
 void drawWriteButtons();
 void showWriteStatus(const char* msg, uint16_t color);
 void setupQuizQuestion(int wordIdx);
+void startShuffledQuiz();
+void startRetryWrongQuiz();
 void drawQuizScreen();
+void drawQuizResultScreen();
 void drawDialogueScreen();
 void drawDictionaryScreen();
 void showIntroScreen();
@@ -578,24 +576,6 @@ void drawCenteredSmallText(int cx, int y, const char* text, uint16_t color) {
   tft.print(text);
 }
 
-// Crisp vector Wi-Fi symbol (3 arcs + center dot)
-void drawWifiIcon(int cx, int cy, uint16_t color) {
-  // Bottom dot
-  tft.fillCircle(cx, cy + 5, 1, color);
-  // 3 concentric upward arcs using symmetric pixel offsets
-  const int radii[3] = {4, 7, 10};
-  for (int ri = 0; ri < 3; ri++) {
-    int r = radii[ri];
-    for (int deg = -48; deg <= 48; deg += 4) {
-      float rad = deg * 0.0174533f;
-      int px = cx + (int)roundf(sinf(rad) * r);
-      int py = (cy + 5) - (int)roundf(cosf(rad) * r);
-      tft.drawPixel(px, py, color);
-      if (ri > 0) tft.drawPixel(px, py - 1, color);
-    }
-  }
-}
-
 // Crisp vector Bluetooth rune symbol
 void drawBluetoothIcon(int cx, int cy, uint16_t color) {
   // Vertical spine
@@ -761,7 +741,7 @@ void showIntroScreen() {
   delay(260);
 }
 
-// ================= CLEAN EDITORIAL HEADER (SMALLER FONT + WIFI & BLUETOOTH ICONS) =================
+// ================= CLEAN EDITORIAL HEADER (BLUETOOTH-ONLY + LIGHT/DARK TOGGLE) =================
 void drawHeader() {
   tft.fillRect(0, 0, 240, 38, COLOR_BG);
   tft.drawFastHLine(0, 38, 240, COLOR_BORDER);
@@ -769,33 +749,41 @@ void drawHeader() {
   // Clean smaller Serif Brand Lockup on Left ("PanQuest")
   drawSmoothText(10, 25, "PanQuest", COLOR_GREEN, &FreeSerifBold9pt7b);
 
-  // Theme Toggle Pill (x = 136..166, y = 7..31) — switches Light / Night Mode
-  tft.fillRoundRect(136, 7, 30, 24, 7, COLOR_CARD);
-  tft.drawRoundRect(136, 7, 30, 24, 7, COLOR_BORDER);
-  if (isDarkTheme) {
-    tft.fillCircle(151, 19, 4, COLOR_ORANGE);
-    tft.drawPixel(151, 12, COLOR_ORANGE);
-    tft.drawPixel(151, 26, COLOR_ORANGE);
-    tft.drawPixel(144, 19, COLOR_ORANGE);
-    tft.drawPixel(158, 19, COLOR_ORANGE);
-  } else {
-    tft.fillCircle(151, 19, 5, COLOR_TEXT_DARK);
-    tft.fillCircle(154, 17, 4, COLOR_CARD);
-  }
-
-  // Top-Right Navigation Button or Vector Wi-Fi & Bluetooth Icons (x = 172..232, y = 7..31)
   if (currentMode != MODE_MENU) {
-    tft.fillRoundRect(172, 7, 60, 24, 7, COLOR_CARD);
-    tft.drawRoundRect(172, 7, 60, 24, 7, COLOR_BORDER);
-    drawCenteredSmallText(202, 16, "MENU", COLOR_TEXT_DARK);
-  } else {
-    // Wi-Fi Symbol Pill (x = 172..200)
-    bool wifiOn = (WiFi.status() == WL_CONNECTED);
-    tft.fillRoundRect(172, 7, 28, 24, 7, wifiOn ? COLOR_GREEN : COLOR_CARD);
-    if (!wifiOn) tft.drawRoundRect(172, 7, 28, 24, 7, COLOR_BORDER);
-    drawWifiIcon(186, 19, wifiOn ? ILI9341_WHITE : COLOR_TEXT_MUTED);
+    // Theme Toggle Pill (x = 136..166, y = 7..31)
+    tft.fillRoundRect(136, 7, 30, 24, 7, COLOR_CARD);
+    tft.drawRoundRect(136, 7, 30, 24, 7, COLOR_BORDER);
+    if (isDarkTheme) {
+      tft.fillCircle(151, 19, 4, COLOR_ORANGE);
+      tft.drawPixel(151, 12, COLOR_ORANGE);
+      tft.drawPixel(151, 26, COLOR_ORANGE);
+      tft.drawPixel(144, 19, COLOR_ORANGE);
+      tft.drawPixel(158, 19, COLOR_ORANGE);
+    } else {
+      tft.fillCircle(151, 19, 5, COLOR_TEXT_DARK);
+      tft.fillCircle(154, 17, 4, COLOR_CARD);
+    }
 
-    // Bluetooth Symbol Pill (x = 204..232)
+    // MENU button (x = 176..232, y = 7..31)
+    tft.fillRoundRect(176, 7, 56, 24, 7, COLOR_CARD);
+    tft.drawRoundRect(176, 7, 56, 24, 7, COLOR_BORDER);
+    drawCenteredSmallText(204, 16, "MENU", COLOR_TEXT_DARK);
+  } else {
+    // Theme Toggle Pill (x = 148..178, y = 7..31 — clear gap away from Bluetooth icon!)
+    tft.fillRoundRect(148, 7, 30, 24, 7, COLOR_CARD);
+    tft.drawRoundRect(148, 7, 30, 24, 7, COLOR_BORDER);
+    if (isDarkTheme) {
+      tft.fillCircle(163, 19, 4, COLOR_ORANGE);
+      tft.drawPixel(163, 12, COLOR_ORANGE);
+      tft.drawPixel(163, 26, COLOR_ORANGE);
+      tft.drawPixel(156, 19, COLOR_ORANGE);
+      tft.drawPixel(170, 19, COLOR_ORANGE);
+    } else {
+      tft.fillCircle(163, 19, 5, COLOR_TEXT_DARK);
+      tft.fillCircle(166, 17, 4, COLOR_CARD);
+    }
+
+    // Bluetooth-Only Status Pill (non-clickable indicator, x = 204..232, y = 7..31)
     tft.fillRoundRect(204, 7, 28, 24, 7, bleClientConnected ? COLOR_TEAL : COLOR_CARD);
     if (!bleClientConnected) tft.drawRoundRect(204, 7, 28, 24, 7, COLOR_BORDER);
     drawBluetoothIcon(218, 19, bleClientConnected ? ILI9341_WHITE : COLOR_TEXT_MUTED);
@@ -1094,176 +1082,297 @@ void finishActiveStroke() {
   }
 }
 
-// ================= PRACTICE QUIZ MODE =================
+// ================= SHUFFLED PRACTICE QUIZ MODE (WITH RESULTS & RETRY WRONG) =================
 void setupQuizQuestion(int wordIdx) {
   int total = getTotalWordsCount();
-  quizWordIdx = wordIdx % total;
+  quizWordIdx = ((wordIdx % total) + total) % total;
   quizSelectedOpt = -1;
   quizChecked = false;
 
   // Pick random slot (0..3) for the correct answer
-  quizCorrectOpt = (wordIdx * 7 + (int)(millis() & 0x03)) % 4;
+  quizCorrectOpt = (int)random(0, 4);
   quizOptWordIdx[quizCorrectOpt] = quizWordIdx;
 
-  // Fill the other 3 slots with distinct distractor words
-  int step = 3;
-  int cand = (quizWordIdx + step) % total;
+  // Fill the other 3 slots with distinct random distractor words
   for (int i = 0; i < 4; i++) {
     if (i == quizCorrectOpt) continue;
-    while (true) {
+    int cand = (int)random(0, total);
+    int tries = 0;
+    while (tries < total) {
       bool used = (cand == quizWordIdx);
       for (int j = 0; j < i; j++) {
         if (j != quizCorrectOpt && quizOptWordIdx[j] == cand) used = true;
       }
       if (!used) break;
       cand = (cand + 1) % total;
+      tries++;
     }
     quizOptWordIdx[i] = cand;
-    cand = (cand + 5) % total;
+  }
+}
+
+void startShuffledQuiz() {
+  int total = getTotalWordsCount();
+  quizTotal = min(QUIZ_MAX_QUESTIONS, total);
+  quizPos = 0;
+  quizScore = 0;
+  quizWrongCount = 0;
+  quizFinished = false;
+  quizRetryMode = false;
+
+  // Pick unique random word indices and Fisher-Yates shuffle
+  for (int i = 0; i < quizTotal; i++) {
+    int cand = (int)random(0, total);
+    bool dup = true;
+    int guard = 0;
+    while (dup && guard < total) {
+      dup = false;
+      for (int j = 0; j < i; j++) {
+        if (quizPool[j] == cand) { dup = true; break; }
+      }
+      if (dup) cand = (cand + 1) % total;
+      guard++;
+    }
+    quizPool[i] = cand;
+  }
+  for (int i = quizTotal - 1; i > 0; i--) {
+    int j = (int)random(0, i + 1);
+    int tmp = quizPool[i];
+    quizPool[i] = quizPool[j];
+    quizPool[j] = tmp;
+  }
+  setupQuizQuestion(quizPool[0]);
+}
+
+void startRetryWrongQuiz() {
+  if (quizWrongCount <= 0) {
+    startShuffledQuiz();
+    return;
+  }
+  quizTotal = quizWrongCount;
+  for (int i = 0; i < quizTotal; i++) {
+    quizPool[i] = quizWrongPool[i];
+  }
+  // Shuffle the wrong answers so order isn't memorized
+  for (int i = quizTotal - 1; i > 0; i--) {
+    int j = (int)random(0, i + 1);
+    int tmp = quizPool[i];
+    quizPool[i] = quizPool[j];
+    quizPool[j] = tmp;
+  }
+  quizPos = 0;
+  quizScore = 0;
+  quizWrongCount = 0;
+  quizFinished = false;
+  quizRetryMode = true;
+  setupQuizQuestion(quizPool[0]);
+}
+
+void drawQuizResultScreen() {
+  tft.fillRect(0, 39, 240, 281, COLOR_BG);
+
+  int pct = (quizTotal > 0) ? (quizScore * 100) / quizTotal : 0;
+  const char* grade = (pct >= 90) ? "Excellent!" : (pct >= 70 ? "Great Job!" : "Keep Practicing!");
+  uint16_t accent = (pct >= 70) ? COLOR_GREEN : COLOR_ORANGE;
+
+  // Result Summary Card (y = 48..214)
+  tft.fillRoundRect(12, 48, 216, 168, 14, COLOR_CARD);
+  tft.drawRoundRect(12, 48, 216, 168, 14, accent);
+
+  drawCenteredSmallText(120, 62, quizRetryMode ? "RETRY RESULTS" : "QUIZ COMPLETE", COLOR_TEXT_MUTED);
+  drawCenteredSmoothText(120, 96, grade, accent, &FreeSerifBold12pt7b);
+
+  char scoreBuf[24];
+  snprintf(scoreBuf, sizeof(scoreBuf), "%d / %d  (%d%%)", quizScore, quizTotal, pct);
+  drawCenteredSmoothText(120, 134, scoreBuf, COLOR_TEXT_DARK, &FreeSansBold9pt7b);
+
+  tft.drawFastHLine(28, 152, 184, COLOR_BORDER);
+
+  // Correct vs Wrong Pills
+  char corBuf[18], wrgBuf[18];
+  snprintf(corBuf, sizeof(corBuf), "Correct: %d", quizScore);
+  snprintf(wrgBuf, sizeof(wrgBuf), "Wrong: %d", quizWrongCount);
+
+  tft.fillRoundRect(22, 166, 92, 32, 8, COLOR_GREEN);
+  drawCenteredSmallText(68, 178, corBuf, ILI9341_WHITE);
+
+  tft.fillRoundRect(126, 166, 92, 32, 8, quizWrongCount > 0 ? COLOR_RED : COLOR_SUBTLE);
+  if (quizWrongCount == 0) tft.drawRoundRect(126, 166, 92, 32, 8, COLOR_BORDER);
+  drawCenteredSmallText(172, 178, wrgBuf, quizWrongCount > 0 ? ILI9341_WHITE : COLOR_TEXT_MUTED);
+
+  // Action Buttons
+  if (quizWrongCount > 0) {
+    // Top button: Retry Wrong Answers (y = 226..264)
+    char retryBuf[28];
+    snprintf(retryBuf, sizeof(retryBuf), "RETRY WRONG (%d)", quizWrongCount);
+    tft.fillRoundRect(12, 226, 216, 38, 10, COLOR_ORANGE);
+    drawCenteredSmallText(120, 241, retryBuf, ILI9341_WHITE);
+
+    // Bottom button: New Shuffled Quiz (y = 272..310)
+    tft.fillRoundRect(12, 272, 216, 38, 10, COLOR_GREEN);
+    drawCenteredSmallText(120, 287, "NEW SHUFFLE QUIZ", ILI9341_WHITE);
+  } else {
+    // Perfect score -> big New Shuffle Quiz button
+    tft.fillRoundRect(12, 248, 216, 44, 10, COLOR_GREEN);
+    drawCenteredSmoothText(120, 275, "New Shuffle Quiz", ILI9341_WHITE, &FreeSansBold9pt7b);
   }
 }
 
 void drawQuizScreen() {
-  LoadedWord w;
-  loadWordByIndex(quizWordIdx, w);
-  tft.fillRect(0, 41, 240, 279, COLOR_BG);
-
-  // Top Quiz Prompt Card (y = 46..118)
-  tft.fillRoundRect(12, 46, 216, 72, 12, COLOR_CARD);
-  tft.drawRoundRect(12, 46, 216, 72, 12, COLOR_BORDER);
-
-  char qBuf[20], sBuf[20];
-  snprintf(qBuf, sizeof(qBuf), "Q %d/%d", quizWordIdx + 1, getTotalWordsCount());
-  snprintf(sBuf, sizeof(sBuf), "Score: %d", quizScore);
-  drawSmoothText(20, 64, qBuf, COLOR_ORANGE, &FreeSans9pt7b);
-  drawSmoothText(146, 64, sBuf, COLOR_GREEN, &FreeSansBold9pt7b);
-
-  // Centered smooth Chinese character(s)
-  int chars = getHanziCharCount(w.hanzi.c_str());
-  int totalPx = (chars * 32) + ((chars - 1) * 6);
-  int startX = 120 - (totalPx / 2);
-  drawChineseText(startX, 70, w.hanzi.c_str(), COLOR_TEXT_DARK, 2, COLOR_CARD);
-
-  if (quizChecked) {
-    char fbBuf[36];
-    snprintf(fbBuf, sizeof(fbBuf), "%s %s", quizSelectedOpt == quizCorrectOpt ? "Correct!" : "Ans:", w.pinyin.c_str());
-    drawCenteredSmoothText(120, 114, fbBuf, quizSelectedOpt == quizCorrectOpt ? COLOR_GREEN : COLOR_RED, &FreeSans9pt7b);
+  if (quizFinished) {
+    drawQuizResultScreen();
+    return;
   }
 
-  // 4 Multiple-Choice Option Buttons
-  int yCoords[4] = {126, 162, 198, 234};
+  LoadedWord w;
+  loadWordByIndex(quizWordIdx, w);
+  tft.fillRect(0, 39, 240, 281, COLOR_BG);
+
+  // Top Quiz Prompt Card (y = 44..118)
+  tft.fillRoundRect(12, 44, 216, 74, 12, COLOR_CARD);
+  uint16_t cardBorder = COLOR_BORDER;
+  if (quizChecked) cardBorder = (quizSelectedOpt == quizCorrectOpt) ? COLOR_GREEN : COLOR_RED;
+  tft.drawRoundRect(12, 44, 216, 74, 12, cardBorder);
+
+  char qBuf[24], sBuf[20];
+  snprintf(qBuf, sizeof(qBuf), "%s %d/%d", quizRetryMode ? "Retry" : "Q", quizPos + 1, quizTotal);
+  snprintf(sBuf, sizeof(sBuf), "Score: %d", quizScore);
+  drawSmallText(20, 52, qBuf, COLOR_ORANGE);
+  drawSmallText(164, 52, sBuf, COLOR_GREEN);
+
+  // Centered crisp Chinese character(s)
+  int chars = getHanziCharCount(w.hanzi.c_str());
+  int totalPx = (chars * 32) + ((chars - 1) * 4);
+  int startX = 120 - (totalPx / 2);
+  drawChineseTextPx(startX, 64, w.hanzi.c_str(), COLOR_TEXT_DARK, 32, COLOR_CARD);
+
+  if (quizChecked) {
+    bool isRight = (quizSelectedOpt == quizCorrectOpt);
+    char fbBuf[38];
+    snprintf(fbBuf, sizeof(fbBuf), "%s - %s", isRight ? "CORRECT!" : "WRONG!", w.pinyin.c_str());
+    drawCenteredSmallText(120, 104, fbBuf, isRight ? COLOR_GREEN : COLOR_RED);
+  }
+
+  // 4 Multiple-Choice Option Buttons (y = 125, 161, 197, 233)
+  int yCoords[4] = {125, 161, 197, 233};
   for (int i = 0; i < 4; i++) {
     uint16_t btnBg = COLOR_CARD;
+    uint16_t btnBorder = COLOR_BORDER;
     uint16_t txtCol = COLOR_TEXT_DARK;
+    const char* mark = "";
 
     if (quizChecked) {
       if (i == quizCorrectOpt) {
         btnBg = COLOR_GREEN;
+        btnBorder = COLOR_GREEN;
         txtCol = ILI9341_WHITE;
+        mark = "[OK] ";
       } else if (i == quizSelectedOpt && quizSelectedOpt != quizCorrectOpt) {
         btnBg = COLOR_RED;
+        btnBorder = COLOR_RED;
         txtCol = ILI9341_WHITE;
+        mark = "[X]  ";
       }
     } else if (i == quizSelectedOpt) {
       btnBg = COLOR_TEAL;
+      btnBorder = COLOR_TEAL;
       txtCol = ILI9341_WHITE;
     }
 
     tft.fillRoundRect(12, yCoords[i], 216, 30, 8, btnBg);
-    tft.drawRoundRect(12, yCoords[i], 216, 30, 8, COLOR_BORDER);
+    tft.drawRoundRect(12, yCoords[i], 216, 30, 8, btnBorder);
 
     LoadedWord optW;
     loadWordByIndex(quizOptWordIdx[i], optW);
-    char label[24];
-    strncpy(label, optW.english.c_str(), 22);
-    label[22] = '\0';
-    drawSmoothText(22, yCoords[i] + 21, label, txtCol, &FreeSans9pt7b);
+    char label[32];
+    snprintf(label, sizeof(label), "%s%s", mark, optW.english.c_str());
+    label[30] = '\0';
+    drawSmallText(22, yCoords[i] + 11, label, txtCol);
   }
 
   // Bottom Action Button (y = 274..312)
   uint16_t actBg = COLOR_CARD;
   uint16_t actFg = COLOR_TEXT_MUTED;
-  const char* actLabel = "Select an answer";
+  const char* actLabel = "SELECT AN ANSWER";
 
   if (quizChecked) {
     actBg = COLOR_TEAL;
     actFg = ILI9341_WHITE;
-    actLabel = "Next Question >";
+    actLabel = (quizPos + 1 >= quizTotal) ? "SEE RESULTS >" : "NEXT QUESTION >";
   } else if (quizSelectedOpt >= 0) {
     actBg = COLOR_GREEN;
     actFg = ILI9341_WHITE;
-    actLabel = "Check Answer";
+    actLabel = "CHECK ANSWER";
   }
 
   tft.fillRoundRect(12, 274, 216, 38, 10, actBg);
   if (!quizChecked && quizSelectedOpt < 0) tft.drawRoundRect(12, 274, 216, 38, 10, COLOR_BORDER);
-  drawCenteredSmoothText(120, 299, actLabel, actFg, &FreeSansBold9pt7b);
+  drawCenteredSmallText(120, 289, actLabel, actFg);
 }
 
-// ================= INTERACTIVE DIALOGUES MODE (MATCHED TO PANQUEST.HTML) =================
+// ================= INTERACTIVE DIALOGUES MODE (FIXED BUTTONS & NEXT UNIT) =================
 void drawDialogueScreen() {
   const DialogueLesson& les = DIALOGUE_LESSONS[currentDialogueLesson % TOTAL_DIALOGUE_LESSONS];
   const DialogueLine& ln = les.lines[currentDialogueLine % les.lineCount];
 
-  tft.fillRect(0, 41, 240, 279, COLOR_BG);
+  tft.fillRect(0, 39, 240, 281, COLOR_BG);
 
-  // Lesson header pill + lesson switcher
-  tft.fillRoundRect(12, 46, 216, 36, 10, COLOR_CARD);
-  tft.drawRoundRect(12, 46, 216, 36, 10, COLOR_BORDER);
-  char hdrBuf[28];
-  snprintf(hdrBuf, sizeof(hdrBuf), "L%d: %s", currentDialogueLesson + 1, les.title);
-  drawCenteredSmoothText(120, 69, hdrBuf, COLOR_TEAL, &FreeSansBold9pt7b);
+  // Lesson header pill
+  tft.fillRoundRect(12, 44, 216, 32, 9, COLOR_CARD);
+  tft.drawRoundRect(12, 44, 216, 32, 9, COLOR_BORDER);
+  char hdrBuf[34];
+  snprintf(hdrBuf, sizeof(hdrBuf), "Unit %d/%d: %s", currentDialogueLesson + 1, TOTAL_DIALOGUE_LESSONS, les.title);
+  drawCenteredSmallText(120, 56, hdrBuf, COLOR_TEAL);
 
-  // Active Dialogue Line Card (highlighted in teal border like website!)
-  tft.fillRoundRect(12, 90, 216, 134, 14, COLOR_CARD);
-  tft.drawRoundRect(12, 90, 216, 134, 14, COLOR_TEAL);
+  // Active Dialogue Line Card (highlighted in teal border like PanQuest.html)
+  tft.fillRoundRect(12, 82, 216, 136, 12, COLOR_CARD);
+  tft.drawRoundRect(12, 82, 216, 136, 12, COLOR_TEAL);
 
   // Speaker badge + line counter
   char spkBuf[16];
   snprintf(spkBuf, sizeof(spkBuf), "Speaker %s", ln.speaker);
-  tft.fillRoundRect(22, 98, 86, 20, 6, COLOR_TEAL);
-  drawCenteredSmoothText(65, 113, spkBuf, ILI9341_WHITE, &FreeSans9pt7b);
+  tft.fillRoundRect(22, 90, 74, 18, 5, COLOR_TEAL);
+  drawCenteredSmallText(59, 95, spkBuf, ILI9341_WHITE);
 
   char lnBuf[12];
   snprintf(lnBuf, sizeof(lnBuf), "%d/%d", currentDialogueLine + 1, les.lineCount);
-  drawSmoothText(186, 113, lnBuf, COLOR_TEXT_MUTED, &FreeSans9pt7b);
+  drawSmallText(194, 95, lnBuf, COLOR_TEXT_MUTED);
 
-  // Smooth anti-aliased Chinese phrase
+  // Crisp Chinese phrase
   int chars = getHanziCharCount(ln.hanzi);
-  int totalPx = (chars * 32) + ((chars - 1) * 6);
+  int totalPx = (chars * 32) + ((chars - 1) * 4);
   int startX = 120 - (totalPx / 2);
-  drawChineseText(startX, 126, ln.hanzi, COLOR_TEXT_DARK, 2, COLOR_CARD);
+  drawChineseTextPx(startX, 118, ln.hanzi, COLOR_TEXT_DARK, 32, COLOR_CARD);
 
   if (dialogueShowPinyin) {
-    drawCenteredSmoothText(120, 182, ln.pinyin, COLOR_TEAL, &FreeSansBold9pt7b);
+    drawCenteredSmoothText(120, 174, ln.pinyin, COLOR_TEAL, &FreeSansBold9pt7b);
   }
   if (dialogueShowEnglish) {
-    char enShort[28];
-    strncpy(enShort, ln.english, 26);
-    enShort[26] = '\0';
-    drawCenteredSmoothText(120, 208, enShort, COLOR_TEXT_MUTED, &FreeSans9pt7b);
+    char enShort[34];
+    strncpy(enShort, ln.english, 32);
+    enShort[32] = '\0';
+    drawCenteredSmallText(120, 194, enShort, COLOR_TEXT_MUTED);
   }
 
-  // Toggle pills row (y = 232..260): Pinyin / English / Next Lesson
-  tft.fillRoundRect(12, 232, 68, 28, 8, dialogueShowPinyin ? COLOR_TEAL : COLOR_CARD);
-  if (!dialogueShowPinyin) tft.drawRoundRect(12, 232, 68, 28, 8, COLOR_BORDER);
-  drawCenteredSmoothText(46, 251, "Pinyin", dialogueShowPinyin ? ILI9341_WHITE : COLOR_TEXT_MUTED, &FreeSans9pt7b);
+  // Toggle pills + Next Unit row (y = 226..258, crisp contrast in both Light & Dark!)
+  tft.fillRoundRect(12, 226, 64, 32, 8, dialogueShowPinyin ? COLOR_TEAL : COLOR_CARD);
+  if (!dialogueShowPinyin) tft.drawRoundRect(12, 226, 64, 32, 8, COLOR_BORDER);
+  drawCenteredSmallText(44, 238, "PINYIN", dialogueShowPinyin ? ILI9341_WHITE : COLOR_TEXT_DARK);
 
-  tft.fillRoundRect(86, 232, 68, 28, 8, dialogueShowEnglish ? COLOR_TEAL : COLOR_CARD);
-  if (!dialogueShowEnglish) tft.drawRoundRect(86, 232, 68, 28, 8, COLOR_BORDER);
-  drawCenteredSmoothText(120, 251, "Eng", dialogueShowEnglish ? ILI9341_WHITE : COLOR_TEXT_MUTED, &FreeSans9pt7b);
+  tft.fillRoundRect(82, 226, 64, 32, 8, dialogueShowEnglish ? COLOR_TEAL : COLOR_CARD);
+  if (!dialogueShowEnglish) tft.drawRoundRect(82, 226, 64, 32, 8, COLOR_BORDER);
+  drawCenteredSmallText(114, 238, "ENG", dialogueShowEnglish ? ILI9341_WHITE : COLOR_TEXT_DARK);
 
-  tft.fillRoundRect(160, 232, 68, 28, 8, COLOR_CARD);
-  tft.drawRoundRect(160, 232, 68, 28, 8, COLOR_BORDER);
-  drawCenteredSmoothText(194, 251, "Unit >", COLOR_TEXT_DARK, &FreeSans9pt7b);
+  tft.fillRoundRect(152, 226, 76, 32, 8, COLOR_BLUE);
+  drawCenteredSmallText(190, 238, "NEXT UNIT", ILI9341_WHITE);
 
-  // Bottom Line Navigation (y = 268..310)
-  tft.fillRoundRect(12, 268, 102, 42, 10, COLOR_CARD);
-  tft.drawRoundRect(12, 268, 102, 42, 10, COLOR_BORDER);
-  drawCenteredSmoothText(63, 295, "< Prev", COLOR_TEXT_DARK, &FreeSansBold9pt7b);
+  // Bottom Line Navigation (y = 266..308)
+  tft.fillRoundRect(12, 266, 102, 42, 10, COLOR_CARD);
+  tft.drawRoundRect(12, 266, 102, 42, 10, COLOR_BORDER);
+  drawCenteredSmallText(63, 283, "< PREV LINE", COLOR_TEXT_DARK);
 
-  tft.fillRoundRect(126, 268, 102, 42, 10, COLOR_GREEN);
-  drawCenteredSmoothText(177, 295, "Next >", ILI9341_WHITE, &FreeSansBold9pt7b);
+  tft.fillRoundRect(126, 266, 102, 42, 10, COLOR_GREEN);
+  drawCenteredSmallText(177, 283, "NEXT LINE >", ILI9341_WHITE);
 }
 
 // ================= SCROLLABLE DICTIONARY (NOVICE 1 -> B2 RECTANGULAR LIST) =================
@@ -1369,8 +1478,10 @@ void drawDictionaryScreen() {
   }
 
   // 2. Filtered word list (5 compact stacked rectangles: y = 70..270)
+  // When microSD 4,000+ word pack is mounted and "All" is selected, stream all 4,000+ words directly!
+  bool useDirectSdAll = (sdHasVocab && sdTotalWords > 0 && dictLevelFilter == 0);
   int filtered[80];
-  int totalMatches = getDictFilteredIndices(filtered, 80);
+  int totalMatches = useDirectSdAll ? (int)sdTotalWords : getDictFilteredIndices(filtered, 80);
   const int VISIBLE_ROWS = 5;
   int maxScroll = max(0, totalMatches - VISIBLE_ROWS);
   if (dictScrollOffset > maxScroll) dictScrollOffset = maxScroll;
@@ -1380,7 +1491,7 @@ void drawDictionaryScreen() {
     int listIdx = dictScrollOffset + r;
     if (listIdx >= totalMatches) break;
 
-    int globalIdx = filtered[listIdx];
+    int globalIdx = useDirectSdAll ? listIdx : filtered[listIdx];
     LoadedWord lw;
     loadWordByIndex(globalIdx, lw);
 
@@ -1487,9 +1598,6 @@ void saveStateToNvs() {
   prefs.putInt("xp", xpPoints);
   prefs.putInt("streak", streakDays);
   prefs.putBool("dark", isDarkTheme);
-  prefs.putString("ssid", wifiSsid);
-  prefs.putString("pass", wifiPass);
-  prefs.putString("host", serverUrl);
   prefs.end();
   saveProgressToSD();
 }
@@ -1499,15 +1607,9 @@ void loadStateFromNvs() {
   xpPoints   = prefs.getInt("xp", xpPoints);
   streakDays = prefs.getInt("streak", streakDays);
   bool savedDark = prefs.getBool("dark", false);
-  String savedSsid = prefs.getString("ssid", DEFAULT_WIFI_SSID);
-  String savedPass = prefs.getString("pass", DEFAULT_WIFI_PASS);
-  String savedHost = prefs.getString("host", DEFAULT_SERVER_URL);
   prefs.end();
 
   applyEspTheme(savedDark);
-  if (savedSsid.length() > 0) wifiSsid = savedSsid;
-  if (savedPass.length() > 0) wifiPass = savedPass;
-  if (savedHost.length() > 0) serverUrl = savedHost;
 }
 
 String buildTelemetryJson() {
@@ -1519,10 +1621,6 @@ String buildTelemetryJson() {
   json += ",\"writeCharIdx\":" + String(writeCharIdx);
   json += ",\"quizScore\":" + String(quizScore);
   json += ",\"mode\":\"" + String(getModeName()) + "\"";
-  json += ",\"wifi\":" + String(WiFi.status() == WL_CONNECTED ? 1 : 0);
-  if (WiFi.status() == WL_CONNECTED) {
-    json += ",\"ip\":\"" + WiFi.localIP().toString() + "\"";
-  }
   if (lastMasteredChar.length() > 0) {
     json += ",\"char\":\"" + lastMasteredChar + "\"";
   }
@@ -1653,124 +1751,6 @@ void drawRemoteStrokeFromWeb(const String& csv) {
   showWriteStatus("Synced stroke from Web!", COLOR_GREEN);
 }
 
-void drawSdDownloadProgress(const char* label, int stepIdx, int totalSteps, int pct) {
-  tft.fillRect(0, 39, 240, 281, COLOR_BG);
-  tft.fillRoundRect(16, 90, 208, 120, 12, COLOR_CARD);
-  tft.drawRoundRect(16, 90, 208, 120, 12, COLOR_BORDER);
-
-  tft.setCursor(36, 108);
-  tft.setTextColor(COLOR_PURPLE);
-  tft.setTextSize(1);
-  tft.print("Wireless microSD Update");
-
-  tft.setCursor(36, 130);
-  tft.setTextColor(COLOR_TEXT_DARK);
-  tft.print("File ");
-  tft.print(stepIdx);
-  tft.print("/");
-  tft.print(totalSteps);
-  tft.print(": ");
-  tft.print(label);
-
-  // Progress bar
-  tft.drawRoundRect(30, 156, 180, 16, 6, COLOR_BORDER);
-  int fillW = constrain((pct * 176) / 100, 0, 176);
-  if (fillW > 0) {
-    tft.fillRoundRect(32, 158, fillW, 12, 4, COLOR_GREEN);
-  }
-
-  tft.setCursor(98, 182);
-  tft.setTextColor(COLOR_TEXT_MUTED);
-  tft.print(pct);
-  tft.print("%");
-}
-
-bool downloadUrlToSd(const char* remoteName, const char* sdPath, int stepIdx, int totalSteps) {
-  if (!sdAvailable || WiFi.status() != WL_CONNECTED) return false;
-  HTTPClient http;
-  http.setTimeout(15000);
-  String url = serverUrl + "/api/sd-pack/file/" + String(remoteName);
-  Serial.print("[SD DL] ");
-  Serial.println(url);
-
-  if (!http.begin(url)) return false;
-  int code = http.GET();
-  if (code != 200) {
-    Serial.printf("[SD DL] HTTP error %d for %s\n", code, remoteName);
-    http.end();
-    return false;
-  }
-
-  int totalLen = http.getSize();
-  File outFile = SD.open(sdPath, FILE_WRITE);
-  if (!outFile) {
-    Serial.printf("[SD DL] Could not open %s for writing\n", sdPath);
-    http.end();
-    return false;
-  }
-
-  WiFiClient* stream = http.getStreamPtr();
-  uint8_t buf[1024];
-  int written = 0;
-  int lastPct = -1;
-  unsigned long lastDataMs = millis();
-
-  drawSdDownloadProgress(remoteName, stepIdx, totalSteps, 0);
-
-  while (http.connected() && (totalLen < 0 || written < totalLen)) {
-    size_t avail = stream->available();
-    if (avail) {
-      int toRead = (avail > sizeof(buf)) ? sizeof(buf) : (int)avail;
-      int n = stream->readBytes(buf, toRead);
-      if (n > 0) {
-        outFile.write(buf, n);
-        written += n;
-        lastDataMs = millis();
-        if (totalLen > 0) {
-          int pct = (written * 100) / totalLen;
-          if (pct - lastPct >= 10 || pct == 100) {
-            lastPct = pct;
-            drawSdDownloadProgress(remoteName, stepIdx, totalSteps, pct);
-          }
-        }
-      }
-    } else {
-      if (millis() - lastDataMs > 8000) break;
-      delay(2);
-    }
-  }
-
-  outFile.close();
-  http.end();
-  Serial.printf("[SD DL] Saved %s (%d bytes)\n", sdPath, written);
-  return written > 0;
-}
-
-void syncAllSdPackOverWifi() {
-  if (!sdAvailable) {
-    initSdCard();
-  }
-  if (!sdAvailable || WiFi.status() != WL_CONNECTED) {
-    Serial.println("[SD DL] Need both microSD card mounted and Wi-Fi connected!");
-    return;
-  }
-
-  SD.mkdir("/vocab");
-  SD.mkdir("/fonts");
-
-  bool ok1 = downloadUrlToSd("tocfl8000.tsv", "/vocab/tocfl8000.tsv", 1, 4);
-  bool ok2 = downloadUrlToSd("tocfl8000.idx", "/vocab/tocfl8000.idx", 2, 4);
-  bool ok3 = downloadUrlToSd("hanzi32.bin",   "/fonts/hanzi32.bin",   3, 4);
-  bool ok4 = downloadUrlToSd("hanzi48.bin",   "/fonts/hanzi48.bin",   4, 4);
-
-  if (ok1 && ok2 && ok3 && ok4) {
-    initSdCard();
-    Serial.println("[SD DL] All 4 files downloaded! 8,000 words + smooth fonts active!");
-  }
-  currentMode = MODE_MENU;
-  renderScreen();
-}
-
 void applyRemoteCommand(const String& rawCmd) {
   String cmd = rawCmd;
   cmd.trim();
@@ -1793,14 +1773,14 @@ void applyRemoteCommand(const String& rawCmd) {
     renderScreen();
   } else if (cmd == "MODE:QUIZ") {
     currentMode = MODE_QUIZ;
-    quizScore = 0;
-    setupQuizQuestion(currentWordIdx);
+    startShuffledQuiz();
     renderScreen();
   } else if (cmd == "MODE:DIALOGUE") {
     currentMode = MODE_DIALOGUE;
     renderScreen();
   } else if (cmd == "MODE:DICTIONARY") {
     currentMode = MODE_DICTIONARY;
+    dictDetailOpen = false;
     renderScreen();
   } else if (cmd == "THEME:DARK") {
     applyEspTheme(true);
@@ -1810,8 +1790,6 @@ void applyRemoteCommand(const String& rawCmd) {
     applyEspTheme(false);
     saveStateToNvs();
     renderScreen();
-  } else if (cmd == "SD_SYNC") {
-    syncAllSdPackOverWifi();
   } else if (cmd == "MODE:MENU") {
     currentMode = MODE_MENU;
     renderScreen();
@@ -1879,15 +1857,6 @@ void applyRemoteCommand(const String& rawCmd) {
   notifyBleStatus();
 }
 
-void connectWifiNonBlocking() {
-  if (wifiSsid.length() == 0) return;
-  Serial.print("[WIFI] Connecting to ");
-  Serial.println(wifiSsid);
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-  lastWifiRetryMs = millis();
-}
-
 void processIncomingBleMessage(const String& msg) {
   Serial.print("[BLE RX] ");
   Serial.println(msg);
@@ -1904,20 +1873,6 @@ void processIncomingBleMessage(const String& msg) {
       drawHeader();
     }
     notifyBleStatus();
-  } else if (msg.startsWith("WIFI:")) {
-    String json = msg.substring(5);
-    String newSsid = jsonGetString(json, "ssid", "");
-    String newPass = jsonGetString(json, "pass", "");
-    String newHost = jsonGetString(json, "host", serverUrl);
-    if (newSsid.length() > 0) {
-      wifiSsid = newSsid;
-      wifiPass = newPass;
-      if (newHost.length() > 0) serverUrl = newHost;
-      saveStateToNvs();
-      WiFi.disconnect();
-      connectWifiNonBlocking();
-      notifyBleStatus();
-    }
   } else if (msg.startsWith("CARD:")) {
     String json = msg.substring(5);
     String h = jsonGetString(json, "h", "");
@@ -2000,53 +1955,7 @@ void initWirelessSync() {
   pAdv->addServiceUUID(BLE_SERVICE_UUID);
   pAdv->setScanResponse(true);
   BLEDevice::startAdvertising();
-  Serial.println("[BLE] Advertising as PanQuest-Tablet");
-
-  // 2. Start Wi-Fi connection (non-blocking) if SSID is configured
-  connectWifiNonBlocking();
-}
-
-void syncOverWifi(bool isPush) {
-  if (WiFi.status() != WL_CONNECTED || serverUrl.length() < 10) return;
-
-  HTTPClient http;
-  http.setTimeout(1500);
-  int httpCode = -1;
-  String response = "";
-
-  if (isPush) {
-    String url = serverUrl + "/api/device/sync";
-    http.begin(url);
-    http.addHeader("Content-Type", "application/json");
-    httpCode = http.POST(buildTelemetryJson());
-  } else {
-    String url = serverUrl + "/api/device/sync?source=esp32&ip=" + WiFi.localIP().toString();
-    http.begin(url);
-    httpCode = http.GET();
-  }
-
-  if (httpCode == 200) {
-    response = http.getString();
-    int serverXp = jsonGetInt(response, "xp", xpPoints);
-    int serverStreak = jsonGetInt(response, "streak", streakDays);
-    String remoteCmd = jsonGetString(response, "command", "");
-
-    bool updated = false;
-    if (serverXp > xpPoints) { xpPoints = serverXp; updated = true; }
-    if (serverStreak > streakDays) { streakDays = serverStreak; updated = true; }
-    if (updated) {
-      saveStateToNvs();
-      drawHeader();
-    }
-    if (remoteCmd.length() > 0) {
-      applyRemoteCommand(remoteCmd);
-    }
-    if (isPush) {
-      syncDirty = false;
-      lastMasteredChar = "";
-    }
-  }
-  http.end();
+  Serial.println("[BLE] Advertising as PanQuest Tablet");
 }
 
 void serviceWirelessSync() {
@@ -2061,39 +1970,25 @@ void serviceWirelessSync() {
     processIncomingBleMessage(msg);
   }
 
-  // 2. Update top-right W / B status pills when connection state changes
-  bool wifiNow = (WiFi.status() == WL_CONNECTED);
-  if (wifiNow != lastWifiConnected || bleClientConnected != lastBleConnected) {
-    lastWifiConnected = wifiNow;
+  // 2. Update top-right Bluetooth status icon when connection state changes
+  if (bleClientConnected != lastBleConnected) {
     lastBleConnected = bleClientConnected;
     if (currentMode == MODE_MENU) drawHeader();
     if (bleClientConnected) notifyBleStatus();
   }
 
-  // 3. Push local XP/quiz/stroke progress immediately over BLE & Wi-Fi
+  // 3. Push local progress immediately over Bluetooth (BLE)
   if (syncDirty) {
     saveStateToNvs();
     notifyBleStatus();
-    if (wifiNow) {
-      syncOverWifi(true);
-    } else {
-      syncDirty = false;
-    }
-  }
-
-  // 4. Periodic Wi-Fi sync poll (every 5 seconds) & gentle reconnect (every 30s)
-  unsigned long now = millis();
-  if (wifiNow && (now - lastWifiPollMs >= 5000)) {
-    lastWifiPollMs = now;
-    syncOverWifi(false);
-  } else if (!wifiNow && wifiSsid.length() > 0 && (now - lastWifiRetryMs >= 30000)) {
-    connectWifiNonBlocking();
+    syncDirty = false;
   }
 }
 
 // ================= SETUP & LOOP =================
 void setup() {
   Serial.begin(115200);
+  randomSeed(micros() ^ (uint32_t)analogRead(34));
 
   // Prevent floating SPI / CS pins from acting like antennas on the PCB
   pinMode(TFT_CS, OUTPUT);
@@ -2126,8 +2021,10 @@ void loop() {
     Serial.printf("VALID TOUCH raw(%d,%d,z=%d) -> (%d,%d)\n", p.x, p.y, p.z, tx, ty);
     lastTouchMs = millis();
 
-    // 0. HEADER THEME TOGGLE BUTTON (x=132..170, y=0..40)
-    if (!isDrawingStroke && ty <= 40 && tx >= 132 && tx < 172) {
+    // 0. HEADER THEME TOGGLE BUTTON (only the moon/sun icon — Bluetooth icon is non-clickable)
+    bool hitThemeMenu = (currentMode == MODE_MENU && tx >= 144 && tx <= 182);
+    bool hitThemeSub  = (currentMode != MODE_MENU && tx >= 132 && tx <= 168);
+    if (!isDrawingStroke && ty <= 40 && (hitThemeMenu || hitThemeSub)) {
       applyEspTheme(!isDarkTheme);
       saveStateToNvs();
       renderScreen();
@@ -2136,7 +2033,7 @@ void loop() {
     }
 
     // 1. TOP-RIGHT "MENU" BUTTON (returns to Home Menu from any mode)
-    if (!isDrawingStroke && currentMode != MODE_MENU && ty <= 40 && tx >= 172) {
+    if (!isDrawingStroke && currentMode != MODE_MENU && ty <= 40 && tx >= 176) {
       currentMode = MODE_MENU;
       renderScreen();
       notifyBleModeEvent();
@@ -2180,11 +2077,10 @@ void loop() {
           delay(280);
         }
       }
-      // Row 3 (y = 232..306): Practice Quiz (Full-Width)
+      // Row 3 (y = 232..306): Practice Quiz (Shuffled)
       else if (ty >= 230 && ty <= 310 && tx >= 10 && tx <= 230) {
         currentMode = MODE_QUIZ;
-        quizScore = 0;
-        setupQuizQuestion(0);
+        startShuffledQuiz();
         renderScreen();
         notifyBleModeEvent();
         delay(280);
@@ -2313,21 +2209,43 @@ void loop() {
       }
     }
 
-    // 4. PRACTICE QUIZ MODE INTERACTIONS
+    // 4. PRACTICE QUIZ MODE INTERACTIONS (Shuffled + Results + Retry Wrong!)
     else if (currentMode == MODE_QUIZ) {
+      if (quizFinished) {
+        if (quizWrongCount > 0) {
+          // Top button: RETRY WRONG (y = 224..266)
+          if (ty >= 224 && ty <= 266) {
+            startRetryWrongQuiz();
+            drawQuizScreen();
+            delay(260);
+          }
+          // Bottom button: NEW SHUFFLE QUIZ (y = 270..314)
+          else if (ty >= 270) {
+            startShuffledQuiz();
+            drawQuizScreen();
+            delay(260);
+          }
+        } else if (ty >= 244) {
+          startShuffledQuiz();
+          drawQuizScreen();
+          delay(260);
+        }
+        return;
+      }
+
       // Check tap on 4 multiple-choice options
-      int yCoords[4] = {124, 160, 196, 232};
+      int yCoords[4] = {125, 161, 197, 233};
       if (!quizChecked) {
         for (int i = 0; i < 4; i++) {
           if (ty >= yCoords[i] && ty <= yCoords[i] + 32) {
             quizSelectedOpt = i;
             drawQuizScreen();
-            delay(220);
+            delay(210);
             return;
           }
         }
       }
-      // Bottom Action Button: CHECK ANSWER / NEXT QUESTION >
+      // Bottom Action Button: CHECK ANSWER / NEXT QUESTION > / SEE RESULTS >
       if (ty >= 270) {
         if (!quizChecked && quizSelectedOpt >= 0) {
           quizChecked = true;
@@ -2335,28 +2253,35 @@ void loop() {
             quizScore++;
             xpPoints += 10;
             syncDirty = true;
-            drawHeader();
+          } else if (quizWrongCount < QUIZ_MAX_QUESTIONS) {
+            quizWrongPool[quizWrongCount++] = quizWordIdx;
           }
           drawQuizScreen();
           delay(250);
         } else if (quizChecked) {
-          setupQuizQuestion(quizWordIdx + 1);
-          drawQuizScreen();
+          quizPos++;
+          if (quizPos >= quizTotal) {
+            quizFinished = true;
+            drawQuizResultScreen();
+          } else {
+            setupQuizQuestion(quizPool[quizPos]);
+            drawQuizScreen();
+          }
           delay(250);
         }
       }
     }
 
-    // 5. DIALOGUE MODE INTERACTIONS
+    // 5. DIALOGUE MODE INTERACTIONS (Fixed Next Unit & Toggle Hit Zones)
     else if (currentMode == MODE_DIALOGUE) {
       const DialogueLesson& les = DIALOGUE_LESSONS[currentDialogueLesson % TOTAL_DIALOGUE_LESSONS];
-      // Toggle pills row (y = 230..262): Pinyin | Eng | Unit >
-      if (ty >= 230 && ty <= 262) {
-        if (tx <= 82) {
+      // Toggle pills + NEXT UNIT row (y = 222..262)
+      if (ty >= 222 && ty <= 262) {
+        if (tx <= 78) {
           dialogueShowPinyin = !dialogueShowPinyin;
           drawDialogueScreen();
           delay(220);
-        } else if (tx <= 156) {
+        } else if (tx <= 148) {
           dialogueShowEnglish = !dialogueShowEnglish;
           drawDialogueScreen();
           delay(220);
@@ -2367,8 +2292,8 @@ void loop() {
           delay(250);
         }
       }
-      // Bottom Line Navigation (y = 266..312): < Prev | Next >
-      else if (ty >= 266) {
+      // Bottom Line Navigation (y = 264..312): < PREV LINE | NEXT LINE >
+      else if (ty >= 264) {
         if (tx < 120) {
           currentDialogueLine = (currentDialogueLine - 1 + les.lineCount) % les.lineCount;
         } else {
@@ -2417,8 +2342,9 @@ void loop() {
         return;
       }
 
+      bool useDirectSdAll = (sdHasVocab && sdTotalWords > 0 && dictLevelFilter == 0);
       int filtered[80];
-      int totalMatches = getDictFilteredIndices(filtered, 80);
+      int totalMatches = useDirectSdAll ? (int)sdTotalWords : getDictFilteredIndices(filtered, 80);
       int maxScroll = max(0, totalMatches - 5);
 
       // Scrollable word list area (y = 70..270): supports both tap-to-open and vertical swipe
@@ -2462,11 +2388,12 @@ void loop() {
     if (currentMode == MODE_DICTIONARY && !dictDetailOpen && dictDragStartY >= 70 && dictDragStartY <= 270) {
       if (!dictDragging) {
         int row = (dictDragStartY - 70) / 40;
+        bool useDirectSdAll = (sdHasVocab && sdTotalWords > 0 && dictLevelFilter == 0);
         int filtered[80];
-        int totalMatches = getDictFilteredIndices(filtered, 80);
+        int totalMatches = useDirectSdAll ? (int)sdTotalWords : getDictFilteredIndices(filtered, 80);
         int listIdx = dictScrollOffset + row;
         if (row >= 0 && row < 5 && listIdx < totalMatches) {
-          dictWordIdx = filtered[listIdx];
+          dictWordIdx = useDirectSdAll ? listIdx : filtered[listIdx];
           dictDetailOpen = true;
           drawDictionaryScreen();
         }

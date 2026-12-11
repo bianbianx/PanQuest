@@ -14305,7 +14305,7 @@
     const HW_STATE = {
       bleConnected: false,
       bleDeviceName: null,
-      bleStatusText: 'Tap "Pair PanQuest-Tablet" to connect directly over Bluetooth (Chrome / Edge).',
+      bleStatusText: 'Tap "Pair PanQuest Tablet" to connect directly over Bluetooth (Chrome / Edge).',
       bleDevice: null,
       bleRxChar: null,
       wifiServerUrl: (() => {
@@ -14339,7 +14339,7 @@
       document.querySelectorAll('[data-hw-status-btn]').forEach(btn => {
         btn.classList.toggle('connected', connected);
         btn.title = HW_STATE.bleConnected
-          ? `Connected via BLE (${HW_STATE.bleDeviceName || 'PanQuest-Tablet'})`
+          ? `Connected via BLE (${HW_STATE.bleDeviceName || 'PanQuest Tablet'})`
           : (HW_STATE.wifiDeviceOnline
             ? `Connected via Wi-Fi (${HW_STATE.wifiDeviceIp || 'LAN'})`
             : 'Connect PanQuest ESP32-S Tablet (BLE / Wi-Fi)');
@@ -14531,7 +14531,7 @@
       }
       try {
         HW_STATE.busy = true;
-        HW_STATE.bleStatusText = 'Scanning for PanQuest-Tablet...';
+        HW_STATE.bleStatusText = 'Scanning for PanQuest Tablet...';
         HW_STATE.modalMsg = null;
         refreshHardwareStatusUI();
 
@@ -14567,7 +14567,7 @@
           }
         });
 
-        HW_STATE.bleDeviceName = device.name || 'PanQuest-Tablet';
+        HW_STATE.bleDeviceName = device.name || 'PanQuest Tablet';
         HW_STATE.bleConnected = true;
         HW_STATE.bleStatusText = 'Paired! Live XP, flashcard, and calligraphy stroke sync active.';
         HW_STATE.modalMsg = { type: 'ok', text: `Connected to ${HW_STATE.bleDeviceName} via Bluetooth!` };
@@ -14592,8 +14592,8 @@
       } catch (e) { }
       HW_STATE.bleRxChar = null;
       HW_STATE.bleConnected = false;
-      HW_STATE.bleStatusText = 'Disconnected from PanQuest-Tablet.';
-      HW_STATE.modalMsg = { type: 'ok', text: 'Disconnected from PanQuest-Tablet.' };
+      HW_STATE.bleStatusText = 'Disconnected from PanQuest Tablet.';
+      HW_STATE.modalMsg = { type: 'ok', text: 'Disconnected from PanQuest Tablet.' };
       refreshHardwareStatusUI();
     }
 
@@ -14687,7 +14687,7 @@
 
     async function pushProgressViaBle() {
       if (!HW_STATE.bleConnected) {
-        HW_STATE.modalMsg = { type: 'err', text: 'Pair PanQuest-Tablet over Bluetooth first.' };
+        HW_STATE.modalMsg = { type: 'err', text: 'Pair PanQuest Tablet over Bluetooth first.' };
         refreshHardwareStatusUI();
         return;
       }
@@ -14709,7 +14709,7 @@
     async function sendWifiCredentialsOverBle(e) {
       e.preventDefault();
       if (!HW_STATE.bleConnected) {
-        HW_STATE.modalMsg = { type: 'err', text: 'Connect to PanQuest-Tablet over Bluetooth first.' };
+        HW_STATE.modalMsg = { type: 'err', text: 'Connect to PanQuest Tablet over Bluetooth first.' };
         refreshHardwareStatusUI();
         return;
       }
@@ -14834,7 +14834,7 @@
           ` : `
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${!HW_STATE.bleConnected ? `
-                <button type="button" class="btn-primary" style="flex:1;" ${HW_STATE.busy ? 'disabled' : ''} onclick="connectHardwareBle()">Pair PanQuest-Tablet (BLE)</button>
+                <button type="button" class="btn-primary" style="flex:1;" ${HW_STATE.busy ? 'disabled' : ''} onclick="connectHardwareBle()">Pair PanQuest Tablet (BLE)</button>
               ` : `
                 <button type="button" class="btn-primary" style="flex:1;" ${HW_STATE.busy ? 'disabled' : ''} onclick="pushProgressViaBle()">Push Progress via BLE</button>
                 <button type="button" class="btn-secondary" ${HW_STATE.busy ? 'disabled' : ''} onclick="sendBleText('PING')">Ping</button>
