@@ -146,6 +146,8 @@
     html,
     body {
       height: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font-sans);
@@ -4864,6 +4866,234 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+
+    /* ============================================================
+       SMOOTH LESSON TRANSITIONS, COLORFUL LEVEL ICONS & MOBILE FIXES
+    ============================================================ */
+    @keyframes pqViewSlideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #mainView.pq-view-enter {
+      animation: pqViewSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Splash of color per TOCFL level on lesson number badges */
+    .lesson-num.lvl-n1 {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+    .lesson-num.lvl-n2 {
+      background: #ccfbf1;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
+    }
+    .lesson-num.lvl-a1 {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+    }
+    .lesson-num.lvl-a2 {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+    .lesson-num.lvl-b1 {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .lesson-num.lvl-b2 {
+      background: #f3e8ff;
+      color: #7e22ce;
+      border: 1px solid #e9d5ff;
+    }
+
+    html[data-theme="dark"] .lesson-num.lvl-n1 {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    html[data-theme="dark"] .lesson-num.lvl-n2 {
+      background: rgba(20, 184, 166, 0.2);
+      color: #5eead4;
+      border-color: rgba(20, 184, 166, 0.38);
+    }
+    html[data-theme="dark"] .lesson-num.lvl-a1 {
+      background: rgba(249, 115, 22, 0.2);
+      color: #fdba74;
+      border-color: rgba(249, 115, 22, 0.36);
+    }
+    html[data-theme="dark"] .lesson-num.lvl-a2 {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.36);
+    }
+    html[data-theme="dark"] .lesson-num.lvl-b1 {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.38);
+    }
+    html[data-theme="dark"] .lesson-num.lvl-b2 {
+      background: rgba(168, 85, 247, 0.22);
+      color: #d8b4fe;
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .pq-band-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .pq-subtab-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .pq-lesson-nav-bar {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Mobile Centering & Responsive Refinements */
+    @media (max-width: 768px) {
+      .zh-shell {
+        padding: 16px 14px 60px;
+        overflow-x: hidden;
+      }
+
+      .zh-container,
+      .zh-container.wide {
+        width: 100%;
+        max-width: 100%;
+        margin: 0 auto;
+      }
+
+      .zh-topbar {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .zh-topbar-left {
+        display: none;
+      }
+
+      .zh-topbar-center {
+        width: 100%;
+        align-items: center;
+      }
+
+      .zh-topbar-right {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .zh-header-sub {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+
+      .zh-header-sub .brand-lockup .brand-name {
+        font-size: 18px !important;
+      }
+
+      .pq-tablet-btn {
+        padding: 0 9px;
+        font-size: 12px;
+        height: 34px;
+      }
+
+      .page-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+      }
+
+      .page-header .chip-row {
+        justify-content: center;
+      }
+
+      .lessons-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100%;
+      }
+
+      .lesson-card {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .reader-pane {
+        padding: 16px 14px !important;
+        width: 100%;
+      }
+
+      .script-dialogue-card {
+        padding: 14px 10px !important;
+        gap: 10px;
+      }
+
+      .script-line {
+        padding: 8px 8px;
+      }
+
+      .script-line-zh {
+        font-size: 17.5px;
+        line-height: 1.72;
+        word-break: break-word;
+      }
+
+      .lesson-workspace-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .subtabs {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+      }
+
+      .pq-lesson-nav-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .pq-lesson-nav-bar button {
+        width: 100%;
+        justify-content: center;
+      }
     }
   </style>
 </head>
@@ -10606,6 +10836,12 @@
       }
 
       renderCurrentView();
+      const mainViewEl = document.getElementById('mainView');
+      if (mainViewEl) {
+        mainViewEl.classList.remove('pq-view-enter');
+        void mainViewEl.offsetWidth;
+        mainViewEl.classList.add('pq-view-enter');
+      }
       if (view === 'curriculum' && opts.focusLessonId) {
         requestAnimationFrame(() => {
           const cardEl = document.getElementById('lesson-card-' + opts.focusLessonId);
@@ -10617,8 +10853,8 @@
             setTimeout(() => cardEl.classList.remove('just-returned'), 1500);
           }
         });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (!opts.preserveScroll) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
       }
     }
 
@@ -10709,7 +10945,9 @@
       if (openNow) {
         navigate('courses', { lessonId });
       } else if (STATE.view === 'curriculum') {
+        const keepY = window.scrollY;
         renderCurrentView();
+        requestAnimationFrame(() => window.scrollTo({ top: keepY, behavior: 'auto' }));
         showToast('Selected as current lesson');
       } else {
         navigate('courses');
@@ -12111,19 +12349,31 @@
         return '<button class="chip ' + (STATE.activeBandFilter === b ? 'active' : '') + '" onclick="STATE.activeBandFilter=\'' + b + '\'; renderCurrentView();">' + label + '</button>';
       }).join('');
 
+      const levelColorClass = (lvl) => {
+        if (lvl === 'Novice 1') return 'lvl-n1';
+        if (lvl === 'Novice 2') return 'lvl-n2';
+        if (lvl === 'A1') return 'lvl-a1';
+        if (lvl === 'A2') return 'lvl-a2';
+        if (lvl === 'B1') return 'lvl-b1';
+        if (lvl === 'B2') return 'lvl-b2';
+        return 'lvl-n1';
+      };
+
       const bandSectionsHtml = filteredBands.map(band => {
         const items = TOCFL_COURSES.filter(c => c.band === band);
         const bandWords = idxCache.bandCounts[band] || 0;
+        const bandDotColor = band === 'Band A' ? '#14b8a6' : '#6366f1';
         const cardsHtml = items.map(lesson => {
           const isDone = completed.includes(lesson.id);
           const isCurr = current.id === lesson.id;
           const targetVocab = getLessonTargetVocabEntries(lesson);
           const chips = targetVocab.slice(0, 5).map(e => '<span class="vocab-mini">' + escapeHtml(e.char) + '</span>').join('');
+          const lvlCls = levelColorClass(lesson.level);
           return `
             <article id="lesson-card-${lesson.id}" class="card lesson-card ${isCurr ? 'completed is-selected' : ''}" onclick="setCurrentLesson('${lesson.id}', true)">
               <div class="lesson-top">
                 <div style="display:flex; gap:12px; align-items:flex-start;">
-                  <div class="lesson-num">${isDone ? '✓' : lesson.unitNum}</div>
+                  <div class="lesson-num ${lvlCls}">${isDone ? '✓' : lesson.unitNum}</div>
                   <div>
                     <div class="lesson-title">${escapeHtml(lesson.title)}</div>
                     <div class="lesson-zh-sub zh">${escapeHtml(lesson.zhTitle)}</div>
@@ -12146,7 +12396,8 @@
         return `
           <section class="band-section" style="margin-top:20px;">
             <div class="band-header">
-              <h3>
+              <h3 style="display:flex; align-items:center; gap:9px; flex-wrap:wrap;">
+                <span class="pq-band-dot" style="background:${bandDotColor};"></span>
                 <span>${bandMeta[band].label}</span>
                 <span class="badge badge-neutral">${items.length} lessons</span>
               </h3>
@@ -12251,7 +12502,9 @@
         `;
       } else if (tab === 'quiz') {
         const questions = lesson.quiz || [];
-        const showPy = STATE.settings.phonetics !== 'none';
+        // Show Pinyin ONLY in Novice 1, Novice 2, and A1 (hidden for A2, B1, B2+)
+        const isNoviceToA1 = ['Novice 1', 'Novice 2', 'A1'].includes(lesson.level);
+        const showPy = isNoviceToA1 && STATE.settings.phonetics !== 'none';
         const qHtml = questions.map((q, qi) => {
           const key = lesson.id + '_' + qi;
           const picked = STATE.quizAnswers[key];
@@ -12309,12 +12562,28 @@
         </div>
 
         <div class="subtabs">
-          <button class="subtab ${tab === 'dialogue' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='dialogue'; renderCurrentView();">Dialogue</button>
-          <button class="subtab ${tab === 'vocab' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='vocab'; renderCurrentView();">Vocabulary (${lessonVocabEntries.length})</button>
-          <button class="subtab ${tab === 'quiz' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='quiz'; renderCurrentView();">Practice Quiz</button>
+          <button class="subtab ${tab === 'dialogue' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='dialogue'; renderCurrentView();"><span class="pq-subtab-dot" style="background:#14b8a6;"></span>Dialogue</button>
+          <button class="subtab ${tab === 'vocab' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='vocab'; renderCurrentView();"><span class="pq-subtab-dot" style="background:#e07a5f;"></span>Vocabulary (${lessonVocabEntries.length})</button>
+          <button class="subtab ${tab === 'quiz' ? 'active' : ''}" onclick="stopDialoguePlayback(true); STATE.activeLessonTab='quiz'; renderCurrentView();"><span class="pq-subtab-dot" style="background:#6366f1;"></span>Practice Quiz</button>
         </div>
 
         ${tabContent}
+
+        ${(() => {
+          const curIdx = TOCFL_COURSES.findIndex(c => c.id === lesson.id);
+          const prevLes = curIdx > 0 ? TOCFL_COURSES[curIdx - 1] : null;
+          const nextLes = curIdx >= 0 && curIdx < TOCFL_COURSES.length - 1 ? TOCFL_COURSES[curIdx + 1] : null;
+          return `
+            <div class="pq-lesson-nav-bar">
+              ${prevLes
+                ? `<button class="btn-secondary" onclick="setCurrentLesson('${prevLes.id}', true)">← Lesson ${prevLes.unitNum}: ${escapeHtml(prevLes.title)}</button>`
+                : '<span></span>'}
+              ${nextLes
+                ? `<button class="btn-primary" onclick="setCurrentLesson('${nextLes.id}', true)">Next: Lesson ${nextLes.unitNum} →</button>`
+                : ''}
+            </div>
+          `;
+        })()}
       `;
     }
 
